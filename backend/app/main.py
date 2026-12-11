@@ -3,15 +3,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes import router as api_router
 from app.core.config import Settings
 from app.core.database import Base, engine
 from app.models import contracts  # noqa: F401
-
-try:
-    from app.aiml.pipeline import run_pipeline
-except ImportError:
-    from app.stubs import run_pipeline
-
 
 settings = Settings()
 
@@ -35,13 +30,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(api_router)
 
 
 @app.get("/", summary="API root")
 def root():
+    """Return basic service information."""
     return {"name": settings.PROJECT_NAME, "status": "ok"}
 
 
 @app.get("/health", summary="Health check")
 def health():
+    """Report service health and the configured classifier."""
     return {"status": "ok", "classifier": settings.CLASSIFIER_MODE}

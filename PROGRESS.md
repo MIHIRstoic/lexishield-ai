@@ -9,3 +9,5 @@
 - P2 gate passed: `PYTHONPATH=. pytest tests/risk -q` → 11 passed in 0.10s; target scores 87.0/43.5/13.0/53.5; document 53.5 high with tiers 2/3/5/4; no imports from aiml/api/models.
 - P3: implemented PDF extraction/cleaning, domain and contract typing, clause segmentation, keyword/optional zero-shot classification, and the analysis pipeline; generated four PDF samples with PyMuPDF.
 - P3 gate passed: `PYTHONPATH=. pytest tests/aiml -q` → 7 passed in 0.35s; vendor MSA accepted with 14 clauses in 29.86 ms, NDA/lease accepted, invoice rejected at 0.125 with the exact four-key payload.
+- P4: completed the 18 non-root API operations, validated uploads and nested persistence, added CRUD/error handling, SQLite cascades, and Alembic migration.
+- P4 gate passed: full suite → 67 passed; migration upgrade/downgrade passed; MSA upload returned 201 with 14 clauses; deleting it left 0 clauses and 0 risks.
