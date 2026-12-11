@@ -11,3 +11,5 @@
 - P3 gate passed: `PYTHONPATH=. pytest tests/aiml -q` → 7 passed in 0.35s; vendor MSA accepted with 14 clauses in 29.86 ms, NDA/lease accepted, invoice rejected at 0.125 with the exact four-key payload.
 - P4: completed the 18 non-root API operations, validated uploads and nested persistence, added CRUD/error handling, SQLite cascades, and Alembic migration.
 - P4 gate passed: full suite → 67 passed; migration upgrade/downgrade passed; MSA upload returned 201 with 14 clauses; deleting it left 0 clauses and 0 risks.
+- P5: built the React 19/Vite SPA with Tailwind v4, query-backed dashboard/history, PDF upload, persisted report and clause views, mock auth, and light/dark theme.
+- P5 gate passed: strict `npx tsc -b` and `npm run build`; local upload/report/clause deep link returned 201/200/200; theme variant/toggle configured; no hardcoded dashboard counts.

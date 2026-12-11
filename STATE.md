@@ -1,7 +1,7 @@
 # STATE
-phase: P5
-last_gate_passed: P4
-next_action: implement the React 19/Vite frontend in frontend/ with strict TypeScript, Tailwind v4, API client, contexts, routes, components, and eight specified pages; run tsc -b and npm run build
+phase: P6
+last_gate_passed: P5
+next_action: run the full backend pytest suite and frontend npx tsc -b/npm run build; complete README.md with setup, architecture, department ownership, fidelity ledger, live URL slots, and known limits; commit P6
 blocked_on: none
 urls: { api: none, web: none }
-notes: P4 passed: 67 tests; 18 non-root API operations; nested upload; migration round-trip; cascade counts 0|0
+notes: P5 passed: strict TS/build; local upload/report/deep-link flow; light/dark toggle configured; no hardcoded dashboard counts
