@@ -32,6 +32,8 @@ export function Navbar() {
             variant="ghost"
             size="sm"
             aria-label="Toggle color theme"
+            aria-pressed={isDark}
+            title={isDark ? 'Switch to day theme' : 'Switch to night theme'}
             onClick={toggleTheme}
           >
             {isDark ? <FiSun /> : <FiMoon />}

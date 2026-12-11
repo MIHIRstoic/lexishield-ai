@@ -13,3 +13,4 @@
 - P4 gate passed: full suite → 67 passed; migration upgrade/downgrade passed; MSA upload returned 201 with 14 clauses; deleting it left 0 clauses and 0 risks.
 - P5: built the React 19/Vite SPA with Tailwind v4, query-backed dashboard/history, PDF upload, persisted report and clause views, mock auth, and light/dark theme.
 - P5 gate passed: strict `npx tsc -b` and `npm run build`; local upload/report/clause deep link returned 201/200/200; theme variant/toggle configured; no hardcoded dashboard counts.
+- P5 theme follow-up: apply the day/night class, color scheme, and page background variables together; strict TypeScript and production build pass.

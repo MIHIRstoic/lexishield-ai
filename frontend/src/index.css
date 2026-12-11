@@ -9,16 +9,16 @@
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--app-background, #f8fafc);
+  color: var(--app-foreground, #0f172a);
   transition: background 0.3s, color 0.3s;
   overflow-x: hidden;
   min-height: 100vh;
 }
 
 html.dark body {
-  background: #090d16;
-  color: #f8fafc;
+  background: var(--app-background, #090d16);
+  color: var(--app-foreground, #f8fafc);
 }
 
 .glass-card {

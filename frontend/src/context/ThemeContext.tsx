@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react'
 import type { PropsWithChildren } from 'react'
 
 interface ThemeContextValue {
@@ -11,8 +11,13 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [isDark, setIsDark] = useState(false)
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark)
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', isDark)
+    root.dataset.theme = isDark ? 'dark' : 'light'
+    root.style.colorScheme = isDark ? 'dark' : 'light'
+    root.style.setProperty('--app-background', isDark ? '#090d16' : '#f8fafc')
+    root.style.setProperty('--app-foreground', isDark ? '#f8fafc' : '#0f172a')
   }, [isDark])
 
   const value = useMemo(
