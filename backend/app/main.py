@@ -44,4 +44,4 @@ def root():
 
 @app.get("/health", summary="Health check")
 def health():
-    return {"status": "ok", "service": settings.PROJECT_NAME, "database": "sqlite"}
+    return {"status": "ok", "classifier": settings.CLASSIFIER_MODE}
