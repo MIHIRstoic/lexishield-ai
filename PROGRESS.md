@@ -21,3 +21,12 @@
 - Backend gate: `67 passed` (`PYTHONPATH=. pytest -q`; isolated temporary SQLite database).
 - Frontend gates: `npx tsc -b` and `npm run build` passed.
 - **P6 passed.** Next: verify Codespaces origins/CORS and complete the P7 hosted smoke checks.
+
+## P7 — Codespaces deployment smoke checks
+
+- Added `docs/CODESPACES.md` with dynamic Codespaces origin configuration, service startup, public port visibility, and smoke-test commands; linked it from the README.
+- Configured ignored `backend/.env`; started Uvicorn on `0.0.0.0:8000`. The frontend and API forwarded URLs both returned HTTP 200.
+- Health returned HTTP 200. The API allowed the forwarded frontend origin with `access-control-allow-origin`.
+- Public `/analyze` accepted `vendor_msa_acme.pdf` with 14 clauses, score 39.7, and `keyword-fallback`; `not_a_contract.pdf` returned `Rejected` at domain confidence 0.125.
+- Direct SPA paths `/`, `/dashboard`, `/upload`, `/contracts/1`, `/contracts/1/clauses/1`, `/history`, and `/profile` all returned HTTP 200.
+- **P7 passed.** Next: continue with P8 acceptance criteria from the original phase plan.

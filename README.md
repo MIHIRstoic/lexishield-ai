@@ -78,7 +78,7 @@ The API client defaults to `http://localhost:8000`. To override it, create `fron
 VITE_API_BASE_URL=http://localhost:8000
 ```
 
-For GitHub Codespaces, use the forwarded API origin, for example `https://<codespace>-8000.app.github.dev`; do not use `localhost:8000` in the browser. Ensure the backend CORS allowlist includes the frontend origin. Build and type-check with:
+For GitHub Codespaces, use the forwarded API origin, for example `https://<codespace>-8000.app.github.dev`; do not use `localhost:8000` in the browser. Ensure the backend CORS allowlist includes the frontend origin. See [Codespaces deployment and smoke checks](docs/CODESPACES.md). Build and type-check with:
 
 ```bash
 npx tsc -b
