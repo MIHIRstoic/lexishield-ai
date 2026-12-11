@@ -14,3 +14,10 @@
 - P5: built the React 19/Vite SPA with Tailwind v4, query-backed dashboard/history, PDF upload, persisted report and clause views, mock auth, and light/dark theme.
 - P5 gate passed: strict `npx tsc -b` and `npm run build`; local upload/report/clause deep link returned 201/200/200; theme variant/toggle configured; no hardcoded dashboard counts.
 - P5 theme follow-up: apply the day/night class, color scheme, and page background variables together; strict TypeScript and production build pass.
+## P6 — Documentation and full validation
+
+- Completed `README.md` with project overview, architecture, local backend/frontend setup, live URL slots, sample PDFs, department ownership, a 10-row S1–S4 fidelity ledger, and known limitations.
+- Screenshots are not committed; the README identifies the views to capture after deployment.
+- Backend gate: `67 passed` (`PYTHONPATH=. pytest -q`; isolated temporary SQLite database).
+- Frontend gates: `npx tsc -b` and `npm run build` passed.
+- **P6 passed.** Next: verify Codespaces origins/CORS and complete the P7 hosted smoke checks.
