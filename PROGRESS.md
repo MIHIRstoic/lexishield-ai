@@ -30,3 +30,10 @@
 - Public `/analyze` accepted `vendor_msa_acme.pdf` with 14 clauses, score 39.7, and `keyword-fallback`; `not_a_contract.pdf` returned `Rejected` at domain confidence 0.125.
 - Direct SPA paths `/`, `/dashboard`, `/upload`, `/contracts/1`, `/contracts/1/clauses/1`, `/history`, and `/profile` all returned HTTP 200.
 - **P7 passed.** Next: continue with P8 acceptance criteria from the original phase plan.
+
+## P8 — Push and deployment preparation
+
+- Secret-history check `git log --all -- .env` returned no entries; `.env` and `.env.local` are ignored.
+- Added the Render Blueprint in `render.yaml` and manual Render/Vercel steps in `docs/DEPLOY.md`; linked the guide from the README.
+- `RENDER_API_KEY` and `VERCEL_TOKEN` are unset, and provider CLIs are unavailable, so no provider deployment was attempted.
+- P8 manual-deploy gate satisfied: deployment guide is written. `STATE.md` records `blocked_on: deployment manual`; API/frontend production URLs remain unset.

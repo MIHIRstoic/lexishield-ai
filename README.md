@@ -4,6 +4,8 @@ LexiShield AI analyzes legal PDFs, identifies contract clauses, scores clause-le
 
 ## Live URLs
 
+Deployment steps: [Render and Vercel manual deployment](docs/DEPLOY.md).
+
 | Service | URL |
 |---|---|
 | API | To be deployed |
