@@ -1,5 +1,5 @@
-phase: R6
-last_gate_passed: R6
-next_action: execute R7; add TC-1..TC-11 acceptance tests and traceability
+phase: R7
+last_gate_passed: R7
+next_action: execute R8; push and verify deployed live gates
 blocked_on: none
-files_touched: frontend/src/pages/ContractPages.tsx, frontend/src/lib/api.ts, frontend/src/types/api.ts, ALIGN_STATE.md, docs/ALIGNMENT.md, PROGRESS.md
+files_touched: backend/tests/acceptance/test_tc.py, docs/TRACEABILITY.md, ALIGN_STATE.md, docs/ALIGNMENT.md, PROGRESS.md

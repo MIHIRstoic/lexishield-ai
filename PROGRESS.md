@@ -131,3 +131,11 @@
 - Added a horizontal Low/Medium/High risk distribution chart, download button, and missing-protections card.
 - R6 gate: `npx tsc -b` and `npm run build` passed; no `critical` references; no legacy `/ 100` score labels.
 - Backend compatibility: `65 passed`; R6 passed; next phase R7.
+
+## R7 — Acceptance tests + traceability
+
+- Added eleven acceptance cases TC-1 through TC-11 under `backend/tests/acceptance/test_tc.py`.
+- Covered valid PDF, DOCX tables, unsupported `.exe`, scanned PDF, liability, termination, renewal, confidentiality, missing protections, oversize files, and live rule-weight changes.
+- Added `docs/TRACEABILITY.md` with eleven FR-1..FR-11 rows mapping report requirements to modules and passing test names.
+- R7 gate: acceptance suite `11 passed`; full backend suite `76 passed`; traceability has eleven rows.
+- R7 passed; next phase R8.
