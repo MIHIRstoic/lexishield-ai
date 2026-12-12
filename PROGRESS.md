@@ -115,3 +115,11 @@
 - Health and classifier naming use `tfidf-logreg`; the UI reads `classifier_used` dynamically.
 - R4 gate: `64 passed`, frontend build passed, zero temp files, health `{'status':'ok','classifier':'tfidf-logreg'}`.
 - R4 passed; next phase R5.
+
+## R5 — Download + missing protections
+
+- Added `GET /download/{contract_id}` as printable HTML with inline CSS, contract name/date, 0–1 score and band, three tier counts, risk table, rule IDs, explanations, recommendations, high-risk clauses, and missing protections.
+- Added `GET /report/{contract_id}` as an alias for the canonical nested report route.
+- Added missing-protection derivation for liability, indemnity, confidentiality, termination, and payment in accepted analyses and saved reports.
+- R5 gate: download test passed with HTML content, attachment disposition, rule ID text, and missing-protection section; backend `65 passed`; frontend build passed.
+- R5 passed; next phase R6.

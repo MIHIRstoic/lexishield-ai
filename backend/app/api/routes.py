@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from html import escape
 import pymupdf
 import json
 import logging
@@ -7,7 +8,7 @@ from threading import Lock
 from time import monotonic
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -166,6 +167,14 @@ def _analysis_clauses(analysis: dict) -> list[Clause]:
         ]
         clauses.append(clause)
     return clauses
+
+
+REQUIRED_PROTECTIONS = ["liability", "indemnity", "confidentiality", "termination", "payment"]
+
+
+def missing_protections_for_clauses(clauses) -> list[str]:
+    present = {clause.clause_type for clause in clauses if clause.clause_type}
+    return [category for category in REQUIRED_PROTECTIONS if category not in present]
 
 
 def _contract_from_analysis(filename: str, analysis: dict) -> Contract:
@@ -332,7 +341,66 @@ def get_contract_report(contract_id: int, db: Session = Depends(get_db)):
         report = crud.get_contract_with_report(db, contract_id)
         if report is None:
             raise HTTPException(status_code=404, detail=f"Contract with id={contract_id} not found.")
-        return report
+        payload = ContractSchema.model_validate(report).model_dump()
+        payload["missing_protections"] = missing_protections_for_clauses(report.clauses)
+        return payload
+
+
+@router.get("/report/{contract_id}", summary="Get an aliased contract report", response_model=ContractSchema)
+def get_contract_report_alias(contract_id: int, db: Session = Depends(get_db)):
+    """Alias the canonical nested contract report route."""
+    with _database_operation(db, "contract"):
+        report = crud.get_contract_with_report(db, contract_id)
+        if report is None:
+            raise HTTPException(status_code=404, detail=f"Contract with id={contract_id} not found.")
+        payload = ContractSchema.model_validate(report).model_dump()
+        payload["missing_protections"] = missing_protections_for_clauses(report.clauses)
+        return payload
+
+
+@router.get("/download/{contract_id}", summary="Download contract report", response_class=HTMLResponse)
+def download_contract_report(contract_id: int, db: Session = Depends(get_db)):
+    """Return a printable HTML report for one saved contract."""
+    with _database_operation(db, "contract"):
+        report = crud.get_contract_with_report(db, contract_id)
+        if report is None:
+            raise HTTPException(status_code=404, detail=f"Contract with id={contract_id} not found.")
+
+    missing = missing_protections_for_clauses(report.clauses)
+    tier_counts = {"low": 0, "medium": 0, "high": 0}
+    for clause in report.clauses:
+        if clause.risk_level in tier_counts:
+            tier_counts[clause.risk_level] += 1
+
+    risk_rows = []
+    high_rows = []
+    for clause in report.clauses:
+        for risk in clause.risks:
+            risk_rows.append(
+                f"<tr><td>{escape(clause.clause_type or 'other')}</td><td>{escape(risk.rule_id or '')}</td>"
+                f"<td>{escape(risk.risk_level or '')}</td><td>{escape(risk.evidence or '')}</td>"
+                f"<td>{escape(risk.reason or '')}</td><td>{escape(risk.recommendation or '')}</td></tr>"
+            )
+            if risk.risk_level == "high":
+                high_rows.append(
+                    f"<li><strong>{escape(risk.rule_id or '')}</strong>: {escape(risk.reason or '')} "
+                    f"Recommendation: {escape(risk.recommendation or '')}</li>"
+                )
+
+    missing_html = "" if not missing else "<ul>" + "".join(f"<li>{escape(category)}</li>" for category in missing) + "</ul>"
+    score = report.overall_score if report.overall_score is not None else 0.0
+    level = "high" if score >= 0.60 else "medium" if score >= 0.30 else "low"
+    html = f"""<!doctype html><html><head><meta charset="utf-8"><title>LexiShield Report</title>
+<style>body{{font-family:Arial,sans-serif;color:#0f172a;margin:40px}}table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #cbd5e1;padding:8px;text-align:left}}th{{background:#f1f5f9}}.low{{color:#047857}}.medium{{color:#b45309}}.high{{color:#be123c}}</style></head>
+<body><h1>{escape(report.filename)}</h1><p>Date: {escape(report.upload_date.isoformat() if report.upload_date else '')}</p>
+<h2>Overall score: {score:.2f} <span class="{level}">{level}</span></h2>
+<p>Tier counts: Low {tier_counts['low']} | Medium {tier_counts['medium']} | High {tier_counts['high']}</p>
+<h2>Risk table</h2><table><thead><tr><th>Category</th><th>Rule ID</th><th>Level</th><th>Evidence</th><th>Explanation</th><th>Recommendation</th></tr></thead><tbody>{''.join(risk_rows)}</tbody></table>
+<h2>High-risk clauses</h2><ul>{''.join(high_rows)}</ul>
+<h2>Missing protections</h2>{missing_html or '<p>No required protections are missing.</p>'}
+</body></html>"""
+    headers = {"Content-Disposition": f'attachment; filename="lexishield_report_{contract_id}.html"'}
+    return HTMLResponse(content=html, headers=headers)
 
 
 @router.post(

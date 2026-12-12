@@ -208,6 +208,27 @@ def test_upload_persists_nested_contract_clause_risk_report(client):
     assert len(report.json()["clauses"]) == 14
 
 
+def test_missing_protections_report_alias_and_download(client):
+    uploaded = client.post(
+        "/contracts/upload",
+        files={"file": ("vendor_msa_acme.pdf", MSA, "application/pdf")},
+    ).json()
+    contract_id = uploaded["id"]
+
+    alias = client.get(f"/report/{contract_id}")
+    assert alias.status_code == 200
+    assert "missing_protections" in alias.json()
+
+    download = client.get(f"/download/{contract_id}")
+    assert download.status_code == 200
+    assert download.headers["content-type"].startswith("text/html")
+    assert download.headers["content-disposition"] == f'attachment; filename="lexishield_report_{contract_id}.html"'
+    body = download.text.lower()
+    assert "overall score" in body
+    assert "rule id" in body
+    assert "missing protections" in body
+
+
 def test_rejected_upload_is_saved_with_reason_and_empty_clauses(client):
     response = client.post(
         "/contracts/upload",
@@ -326,7 +347,7 @@ def test_root_health_and_route_summaries_are_available(client):
     assert client.get("/").status_code == 200
     assert client.get("/health").json() == {"status": "ok", "classifier": "tfidf-logreg"}
     paths = client.get("/openapi.json").json()["paths"]
-    assert len(paths) == 15
+    assert len(paths) == 17
     assert all(operation.get("summary") for path in paths.values() for operation in path.values())
 
 

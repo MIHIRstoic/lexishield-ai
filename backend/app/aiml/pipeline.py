@@ -100,6 +100,10 @@ def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
         )
 
     document_score = score_document(scored)
+    required = ["liability", "indemnity", "confidentiality", "termination", "payment"]
+    present = {clause["category"]["key"] for clause in results}
+    missing_protections = [category for category in required if category not in present]
+
     top_risks = [
         risk
         for clause in results
@@ -123,6 +127,7 @@ def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
             "risk_level": document_score.risk_level,
             "tier_counts": document_score.tier_counts,
             "top_risks": top_risks,
+            "missing_protections": missing_protections,
         },
         "clauses": results,
         "meta": {

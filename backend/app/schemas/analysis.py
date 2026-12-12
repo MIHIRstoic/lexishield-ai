@@ -73,6 +73,7 @@ class ContractSchema(BaseModel):
     overall_score: float | None = None
     classifier_used: str | None = None
     clauses: list[ClauseSchema] = Field(default_factory=list)
+    missing_protections: list[str] = Field(default_factory=list)
 
 
 class ContractUpdate(BaseModel):
@@ -84,6 +85,10 @@ class ContractUpdate(BaseModel):
     status: str | None = None
     overall_score: float | None = None
     classifier_used: str | None = None
+
+
+class MissingProtectionsMixin(BaseModel):
+    missing_protections: list[str] = Field(default_factory=list)
 
 
 class DocumentSchema(BaseModel):
