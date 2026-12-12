@@ -46,4 +46,7 @@
 - Live `/analyze` invoice: HTTP 200 with `status=Rejected`, domain confidence `0.125`, four-key Rejected payload.
 - Live `/analyze` text/plain: HTTP 400 with `detail.error=Invalid file type.` and dict detail.
 - Live `GET /contracts/1/report`: HTTP 200; contract/clauses/risks nested report retrieved.
-- Browser verification remains pending because no Vercel production URL is currently recorded.
+- Vercel browser-facing reachability: `https://lexishield-ai.vercel.app/` HTTP 200; title `LexiShield AI — Contract Risk Analysis`.
+- Vercel direct SPA routes `/login`, `/dashboard`, `/upload`, `/history`, `/profile`, `/contracts/1`, and `/contracts/1/clauses/1` returned HTTP 200.
+- Render CORS preflight returned HTTP 200 with `access-control-allow-origin: https://lexishield-ai.vercel.app` and POST allowed.
+- Automated screenshot/browser interaction remains blocked: Playwright Chromium exits because system library `libatk-1.0.so.0` is missing.
