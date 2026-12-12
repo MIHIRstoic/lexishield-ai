@@ -149,4 +149,6 @@
 - Post-push live health: HTTP 200 `{"status":"ok","classifier":"keyword"}`.
 - Post-push live MSA upload: contract ID `1`, 14 clauses, `keyword-fallback`, accepted overall score `39.7`.
 - Post-push live `/download/1`: HTTP 404 `application/json`, confirming Render is still serving the old route set.
-- R8 live gate is blocked on a manual Render redeploy; target health is `tfidf-logreg`, upload includes rule IDs and 0–1 scores, and `/download/1` is HTTP 200 text/html.
+- R8 live gate passed: uploaded MSA created contract ID `1`, accepted with overall score `0.11` and 14 clauses.
+- Live `/download/1` returned HTTP 200 `text/html; charset=utf-8` for the uploaded contract.
+- R8 passed; report alignment is complete.
