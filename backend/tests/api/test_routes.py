@@ -296,6 +296,16 @@ def test_upload_rate_limit_allows_ten_requests_then_returns_429(client):
     assert limited.status_code == 429
 
 
+def test_upload_rate_limit_uses_configured_limit(client, monkeypatch):
+    monkeypatch.setattr(routes.settings, "RATE_LIMIT_UPLOADS", 100)
+    request_data = {"file": ("invoice.pdf", INVOICE, "application/pdf")}
+
+    for _ in range(100):
+        assert client.post("/analyze", files=request_data).status_code == 200
+
+    assert client.post("/analyze", files=request_data).status_code == 429
+
+
 def test_demo_api_key_is_enforced_only_when_configured(client, monkeypatch):
     monkeypatch.setattr(routes.settings, "DEMO_API_KEY", "demo-test-key")
     file_data = {"file": ("invoice.pdf", INVOICE, "application/pdf")}

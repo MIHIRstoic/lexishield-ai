@@ -71,7 +71,7 @@ def _enforce_upload_limit(client_ip: str) -> None:
     now = monotonic()
     with _upload_attempts_lock:
         attempts = [timestamp for timestamp in _upload_attempts.get(client_ip, []) if timestamp > now - 3600]
-        if len(attempts) >= 10:
+        if len(attempts) >= settings.RATE_LIMIT_UPLOADS:
             raise HTTPException(status_code=429, detail="Upload rate limit exceeded. Try again later.")
         attempts.append(now)
         _upload_attempts[client_ip] = attempts

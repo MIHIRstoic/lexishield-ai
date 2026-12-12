@@ -67,3 +67,6 @@
 - Chromium loaded the landing and direct clause route without page failures; theme toggle interaction ran, but the rerun upload received HTTP 429.
 - Fresh text/plain `/analyze` rerun received HTTP 429 `Upload rate limit exceeded. Try again later.` instead of the expected HTTP 400.
 - P9 rerun is partially blocked only by the live 10/hour upload rate limiter.
+- Upload limiting is now configurable through `Settings.RATE_LIMIT_UPLOADS` and defaults to 10.
+- `render.yaml` sets `RATE_LIMIT_UPLOADS=100`; the Render service still requires a redeploy to apply it.
+- Focused API tests passed: `test_upload_rate_limit_allows_ten_requests_then_returns_429` and `test_upload_rate_limit_uses_configured_limit`.

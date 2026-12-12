@@ -14,5 +14,7 @@ services:
         value: keyword
       - key: CORS_ORIGINS
         sync: false
+      - key: RATE_LIMIT_UPLOADS
+        value: 100
       - key: DATABASE_URL
         value: sqlite:///./lexishield.db
