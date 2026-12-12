@@ -49,4 +49,8 @@
 - Vercel browser-facing reachability: `https://lexishield-ai.vercel.app/` HTTP 200; title `LexiShield AI — Contract Risk Analysis`.
 - Vercel direct SPA routes `/login`, `/dashboard`, `/upload`, `/history`, `/profile`, `/contracts/1`, and `/contracts/1/clauses/1` returned HTTP 200.
 - Render CORS preflight returned HTTP 200 with `access-control-allow-origin: https://lexishield-ai.vercel.app` and POST allowed.
-- Automated screenshot/browser interaction remains blocked: Playwright Chromium exits because system library `libatk-1.0.so.0` is missing.
+- Automated Chromium browser checks passed: landing, prefilled login, dashboard, upload, report, worst-clause route, and direct reload routes loaded without console or page errors.
+- Light/dark theme toggle changed `<html>` from no dark class to `class="dark"` in Chromium.
+- Browser MSA upload submitted to `https://lexishield-api.onrender.com/contracts/upload`, returned HTTP 201, and navigated to `/contracts/6`; the report showed 39.7/100, one high, eight medium, and five low clauses.
+- Screenshots were captured in `/tmp/lexishield-p9/`; no project screenshot artifacts were committed.
+- **P9 passed.** Both production URLs are live and the browser/API closed loop is verified.
