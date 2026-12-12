@@ -7,6 +7,7 @@ from app.aiml.classifiers import KEYWORD_CLASSIFIER_NAME, KeywordClassifier, get
 from app.aiml.clause_segmenter import segment_clauses
 from app.aiml.domain_screening import classify_contract_type, screen_domain
 from app.aiml.pdf_extract import PipelineError, extract_pdf
+from app.aiml.docx_extract import extract_docx
 from app.aiml.text_clean import clean_pages
 from app.core.config import Settings
 from app.risk.categories import OTHER, label_to_category
@@ -36,7 +37,7 @@ _RULE_WEIGHTS = {
 def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
     started = perf_counter()
     settings = Settings()
-    extracted = extract_pdf(pdf_bytes, max_pages=settings.MAX_PAGES)
+    extracted = extract_docx(pdf_bytes, max_pages=settings.MAX_PAGES) if filename.lower().endswith(".docx") else extract_pdf(pdf_bytes, max_pages=settings.MAX_PAGES)
     pages = clean_pages(extracted.pages)
     text = "\n\n".join(page for page in pages if page).strip()
     if not text:

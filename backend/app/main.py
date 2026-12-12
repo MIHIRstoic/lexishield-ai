@@ -52,4 +52,5 @@ def root():
 @app.get("/health", summary="Health check")
 def health():
     """Report service health and the configured classifier."""
-    return {"status": "ok", "classifier": settings.CLASSIFIER_MODE}
+    classifier = "tfidf-logreg" if settings.CLASSIFIER_MODE in {"tfidf", "tfidf-logreg"} else settings.CLASSIFIER_MODE
+    return {"status": "ok", "classifier": classifier}

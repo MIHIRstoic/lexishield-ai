@@ -116,7 +116,7 @@ _zero_shot_unavailable = False
 _tfidf_classifier: TfidfClassifier | None = None
 
 
-def get_classifier(mode: str = "tfidf") -> ClauseClassifier:
+def get_classifier(mode: str = "tfidf-logreg") -> ClauseClassifier:
     global _zero_shot_classifier, _zero_shot_unavailable, _tfidf_classifier
     if mode.casefold() == "keyword":
         return _keyword_classifier

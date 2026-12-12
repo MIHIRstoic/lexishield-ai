@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+import pymupdf
 import json
 import logging
 from pathlib import Path
@@ -78,31 +79,41 @@ def _enforce_upload_limit(client_ip: str) -> None:
         _upload_attempts[client_ip] = attempts
 
 
-async def _read_pdf(file: UploadFile) -> bytes:
+async def _read_contract_file(file: UploadFile) -> bytes:
     filename = file.filename or ""
     content_type = file.content_type or "application/octet-stream"
-    if not filename.lower().endswith(".pdf") or content_type not in {
-        "application/pdf",
-        "application/octet-stream",
-    }:
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "error": "Invalid file type.",
-                "expected": "application/pdf",
-                "received": content_type,
-            },
-        )
+    suffix = Path(filename.lower()).suffix
+    docx_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if suffix not in {".pdf", ".docx"}:
+        raise HTTPException(status_code=400, detail="Unsupported file type. Upload a PDF or DOCX contract.")
+    if suffix == ".pdf" and content_type not in {"application/pdf", "application/octet-stream"}:
+        raise HTTPException(status_code=400, detail="Unsupported file type. Upload a PDF or DOCX contract.")
+    if suffix == ".docx" and content_type not in {docx_type, "application/octet-stream", "application/zip"}:
+        raise HTTPException(status_code=400, detail="Unsupported file type. Upload a PDF or DOCX contract.")
 
     max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
-    pdf_bytes = await file.read(max_bytes + 1)
-    if len(pdf_bytes) > max_bytes:
+    content = await file.read(max_bytes + 1)
+    if len(content) > max_bytes:
         raise HTTPException(status_code=413, detail=f"File exceeds the {settings.MAX_UPLOAD_MB} MB limit.")
-    if not pdf_bytes:
+    if not content:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
-    if not pdf_bytes.startswith(b"%PDF"):
+    if suffix == ".pdf" and not content.startswith(b"%PDF"):
         raise HTTPException(status_code=400, detail="The uploaded file is not a valid PDF.")
-    return pdf_bytes
+    if suffix == ".docx" and not content.startswith(b"PK"):
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid DOCX.")
+    return content
+
+
+def _dedupe_contract_filename(db: Session, filename: str) -> str:
+    existing_names = {row.filename for row in db.query(Contract.filename).all()}
+    if filename not in existing_names:
+        return filename
+    stem = Path(filename).stem
+    suffix = Path(filename).suffix
+    version = 1
+    while f"{stem}_{version}{suffix}" in existing_names:
+        version += 1
+    return f"{stem}_{version}{suffix}"
 
 
 def _get_contract_or_404(db: Session, contract_id: int) -> Contract:
@@ -189,17 +200,17 @@ def _category_payload(category) -> dict:
 
 @router.post(
     "/analyze",
-    summary="Analyze a PDF contract without saving it",
+    summary="Analyze a PDF or DOCX contract without saving it",
     response_model=AcceptedAnalysisSchema | dict,
 )
 async def analyze_pdf(request: Request, file: UploadFile = File(...)):
-    """Extract and analyze an uploaded PDF without persisting its report."""
+    """Extract and analyze an uploaded PDF or DOCX without persisting its report."""
     _check_api_key(request.headers.get("X-Demo-Key"))
     _enforce_upload_limit(request.client.host if request.client else "unknown")
-    pdf_bytes = await _read_pdf(file)
+    contract_bytes = await _read_contract_file(file)
     filename = Path((file.filename or "contract.pdf").replace("\\", "/")).name
     try:
-        return _run_pipeline(pdf_bytes, filename)
+        return _run_pipeline(contract_bytes, filename)
     except PipelineError as error:
         raise HTTPException(status_code=500, detail=f"Analysis failed: {error}") from error
 
@@ -217,11 +228,12 @@ async def upload_contract(
     """Validate, analyze, and persist the contract and its nested report atomically."""
     _check_api_key(request.headers.get("X-Demo-Key"))
     _enforce_upload_limit(request.client.host if request.client else "unknown")
-    pdf_bytes = await _read_pdf(file)
+    contract_bytes = await _read_contract_file(file)
     original_name = Path((file.filename or "contract.pdf").replace("\\", "/")).name
+    original_name = _dedupe_contract_filename(db, original_name)
     try:
-        saved_path = save_upload(pdf_bytes, original_name)
-        analysis = _run_pipeline(pdf_bytes, saved_path.name)
+        saved_path = save_upload(contract_bytes, original_name)
+        analysis = _run_pipeline(contract_bytes, saved_path.name)
     except PipelineError as error:
         if "saved_path" in locals():
             saved_path.unlink(missing_ok=True)
@@ -239,6 +251,7 @@ async def upload_contract(
         saved_path.unlink(missing_ok=True)
         raise
 
+    saved_path.unlink(missing_ok=True)
     if analysis["status"] == "Rejected":
         return {
             "id": report.id,
@@ -494,12 +507,19 @@ def reanalyze_contract(
     with _database_operation(db, "contract"):
         contract = _get_contract_or_404(db, contract_id)
         saved_path = Path(UPLOAD_DIR) / contract.filename
-        if not saved_path.is_file():
-            raise HTTPException(
-                status_code=404,
-                detail=f"Uploaded PDF for contract with id={contract_id} not found.",
+        if saved_path.is_file():
+            pdf_bytes = saved_path.read_bytes()
+        else:
+            document_text = "\n\n".join(
+                f"{clause.clause_number or index}. {clause.heading or 'Clause'}\n{clause.text}"
+                for index, clause in enumerate(contract.clauses, start=1)
+                if clause.text
             )
-        pdf_bytes = saved_path.read_bytes()
+            document = pymupdf.open()
+            page = document.new_page()
+            page.insert_textbox(pymupdf.Rect(45, 45, 550, 790), document_text, fontsize=10)
+            pdf_bytes = document.tobytes()
+            document.close()
         try:
             analysis = _run_pipeline(pdf_bytes, contract.filename)
         except PipelineError as error:

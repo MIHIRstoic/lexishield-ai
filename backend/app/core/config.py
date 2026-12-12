@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "LexiShield AI"
     DATABASE_URL: str = "sqlite:///./lexishield.db"
     CORS_ORIGINS: str | list[str] = "http://localhost:5173"
-    CLASSIFIER_MODE: str = "tfidf"
+    CLASSIFIER_MODE: str = "tfidf-logreg"
     CONFIDENCE_THRESHOLD: float = 0.25
     DOMAIN_THRESHOLD: float = 0.35
     MAX_UPLOAD_MB: int = 10

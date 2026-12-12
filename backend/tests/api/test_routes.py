@@ -1,6 +1,8 @@
 from pathlib import Path
 
 import pytest
+from docx import Document
+from io import BytesIO
 
 from app.api import routes
 from app.models.contracts import Clause, Risk
@@ -9,6 +11,21 @@ from app.models.contracts import Clause, Risk
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 MSA = (SAMPLES / "vendor_msa_acme.pdf").read_bytes()
 INVOICE = (SAMPLES / "not_a_contract.pdf").read_bytes()
+def make_docx_bytes() -> bytes:
+    document = Document()
+    document.add_paragraph("This Master Services Agreement is between Acme Vendor and Customer.")
+    document.add_heading("Fees", level=1)
+    document.add_paragraph("Customer pays annual fees by invoice within thirty days of receipt.")
+    document.add_heading("Limitation of Liability", level=1)
+    document.add_paragraph("Liability is capped at fees paid, excluding indirect damages.")
+    table = document.add_table(rows=1, cols=2)
+    table.rows[0].cells[0].text = "Confidentiality"
+    table.rows[0].cells[1].text = "Confidential information must remain protected."
+    output = BytesIO()
+    document.save(output)
+    return output.getvalue()
+
+
 RISK_PAYLOAD = {
     "risk_type": "Manual risk",
     "risk_level": "medium",
@@ -96,7 +113,6 @@ def test_contract_pagination_rejects_out_of_bounds_values(client, query):
     ("filename", "content_type"),
     [
         ("notes.txt", "text/plain"),
-        ("contract.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
     ],
 )
 def test_analyze_rejects_non_pdf_with_structured_detail(client, filename, content_type):
@@ -106,11 +122,7 @@ def test_analyze_rejects_non_pdf_with_structured_detail(client, filename, conten
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == {
-        "error": "Invalid file type.",
-        "expected": "application/pdf",
-        "received": content_type,
-    }
+    assert response.json()["detail"] == "Unsupported file type. Upload a PDF or DOCX contract."
 
 
 @pytest.mark.parametrize(
@@ -124,7 +136,7 @@ def test_contract_upload_rejects_non_pdf(client, filename, content_type):
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"]["expected"] == "application/pdf"
+    assert response.json()["detail"] == "Unsupported file type. Upload a PDF or DOCX contract."
 
 
 def test_upload_rejects_empty_file(client):
@@ -312,7 +324,26 @@ def test_demo_api_key_is_enforced_only_when_configured(client, monkeypatch):
 
 def test_root_health_and_route_summaries_are_available(client):
     assert client.get("/").status_code == 200
-    assert client.get("/health").json() == {"status": "ok", "classifier": "tfidf"}
+    assert client.get("/health").json() == {"status": "ok", "classifier": "tfidf-logreg"}
     paths = client.get("/openapi.json").json()["paths"]
     assert len(paths) == 15
     assert all(operation.get("summary") for path in paths.values() for operation in path.values())
+
+
+def test_docx_analysis_and_upload_delete_temp_files(client, tmp_path):
+    docx_bytes = make_docx_bytes()
+    docx_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+    analysis = client.post("/analyze", files={"file": ("msa.docx", docx_bytes, docx_type)})
+    assert analysis.status_code == 200
+    assert analysis.json()["status"] == "Accepted"
+
+    uploaded = client.post("/contracts/upload", files={"file": ("msa.docx", docx_bytes, docx_type)})
+    assert uploaded.status_code == 201
+    assert not list(tmp_path.iterdir())
+
+
+def test_executable_upload_returns_exact_unsupported_message(client):
+    response = client.post("/analyze", files={"file": ("payload.exe", b"MZ", "application/octet-stream")})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Unsupported file type. Upload a PDF or DOCX contract."

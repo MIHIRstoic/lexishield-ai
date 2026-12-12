@@ -103,5 +103,15 @@
 - Added `TfidfClassifier`, low-confidence `Other / Needs review`, and default `tfidf-logreg` classifier mode.
 - Trained and committed `backend/models/clause_model.joblib` at 23 KB.
 - Cross-validation macro F1: `0.53`; accuracy: `0.53` across 120 examples.
-- R3 gate: health `{'status':'ok','classifier':'tfidf'}`; MSA `tfidf-logreg`, 14 clauses, six categories.
+- R3 gate: health `{'status':'ok','classifier':'tfidf-logreg'}`; MSA `tfidf-logreg`, 14 clauses, six categories.
 - Backend: `63 passed`; R3 passed; next phase R4.
+
+## R4 — DOCX + file privacy
+
+- Added `app/aiml/docx_extract.py` for DOCX paragraphs and tables in document order with one synthetic page per 40 paragraphs.
+- `/analyze` and `/contracts/upload` now accept PDF or DOCX and reject unsupported types with `Unsupported file type. Upload a PDF or DOCX contract.`
+- Successful uploads delete temporary files; `backend/uploads` is empty after the R4 gate.
+- Added DB-based duplicate filename suffixing and a clause-text fallback for reanalysis after temp deletion.
+- Health and classifier naming use `tfidf-logreg`; the UI reads `classifier_used` dynamically.
+- R4 gate: `64 passed`, frontend build passed, zero temp files, health `{'status':'ok','classifier':'tfidf-logreg'}`.
+- R4 passed; next phase R5.
