@@ -145,3 +145,8 @@
 - Updated README live URLs, TF-IDF classifier default, DOCX/PDF support, `/rules`, `/download`, `/report`, and eleven-item report-conformance section.
 - Live baseline before redeploy: `https://lexishield-api.onrender.com/health` returned `{"status":"ok","classifier":"keyword"}`.
 - R8 redeployment verification remains in progress until Render serves `tfidf-logreg`.
+- Pushed commit `9cdcccf` to `main`.
+- Post-push live health: HTTP 200 `{"status":"ok","classifier":"keyword"}`.
+- Post-push live MSA upload: contract ID `1`, 14 clauses, `keyword-fallback`, accepted overall score `39.7`.
+- Post-push live `/download/1`: HTTP 404 `application/json`, confirming Render is still serving the old route set.
+- R8 live gate is blocked on a manual Render redeploy; target health is `tfidf-logreg`, upload includes rule IDs and 0–1 scores, and `/download/1` is HTTP 200 text/html.
