@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
@@ -27,6 +30,13 @@ def client(tmp_path, monkeypatch):
 
     Base.metadata.create_all(test_engine)
     test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    rules_path = Path(__file__).parents[2] / "app" / "risk" / "rules.json"
+    rules = json.loads(rules_path.read_text(encoding="utf-8"))
+    with test_sessions() as db:
+        if db.query(contracts.Rule).count() == 0:
+            for rule in rules:
+                db.add(contracts.Rule(id=rule["id"], category=rule["category"], patterns=rule["patterns"], condition=rule.get("condition"), weight=rule["weight"], explanation=rule["explanation"], recommendation=rule["recommendation"]))
+            db.commit()
 
     def override_get_db():
         db = test_sessions()

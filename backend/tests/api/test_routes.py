@@ -21,20 +21,15 @@ RISK_PAYLOAD = {
 @pytest.mark.parametrize(
     "key",
     [
-        "limitation_of_liability",
-        "indemnification",
+        "payment",
         "termination",
+        "liability",
+        "indemnity",
         "confidentiality",
-        "data_protection",
-        "force_majeure",
-        "governing_law_jurisdiction",
-        "payment_terms",
         "intellectual_property",
+        "renewal",
+        "dispute_resolution",
         "non_compete",
-        "warranty",
-        "assignment",
-        "severability",
-        "entire_agreement",
         "other",
     ],
 )
@@ -319,5 +314,5 @@ def test_root_health_and_route_summaries_are_available(client):
     assert client.get("/").status_code == 200
     assert client.get("/health").json() == {"status": "ok", "classifier": "keyword"}
     paths = client.get("/openapi.json").json()["paths"]
-    assert len(paths) == 14
+    assert len(paths) == 15
     assert all(operation.get("summary") for path in paths.values() for operation in path.values())

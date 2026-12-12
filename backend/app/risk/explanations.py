@@ -10,7 +10,10 @@ logger = logging.getLogger(__name__)
 
 def explain_risk(text: str, category: str, confidence: float = 1.0) -> str:
     selected = label_to_category(category)
-    template = RULE_TEMPLATES.get(selected.key)
+    template_key = category if category in RULE_TEMPLATES else selected.key
+    if category == "limitation_of_liability":
+        template_key = "limitation_of_liability"
+    template = RULE_TEMPLATES.get(template_key)
     if template is None:
         return selected.explanation
 

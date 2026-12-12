@@ -107,7 +107,7 @@ def test_keyword_classifier_fallback_is_singleton_and_leading_boundary_match():
 
     assert classifier is get_classifier("keyword")
     assert classifier.classifier_used == KEYWORD_CLASSIFIER_NAME
-    assert result["label"] == "Intellectual Property"
+    assert result["label"] == "Intellectual property"
     assert 0.25 <= result["score"] <= 1.0
     assert len(result["alternatives"]) == 3
     assert isinstance(classifier, KeywordClassifier)

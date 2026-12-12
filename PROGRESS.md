@@ -78,3 +78,12 @@
 - In-process health: `{'status':'ok','classifier':'keyword'}`.
 - Alignment register created with eleven report-items in [docs/ALIGNMENT.md](docs/ALIGNMENT.md).
 - Alignment state created in [ALIGN_STATE.md](ALIGN_STATE.md); next phase R1.
+
+## R1 — Taxonomy, rule base, and /rules
+
+- Replaced the active category export with the ten report categories; candidate labels contain nine values excluding Other.
+- Added `backend/app/risk/rules.json` with 16 report-aligned rule entries and loader-backed finding detection.
+- Added `Rule` persistence, `Risk.rule_id`, startup seeding, migration `0002_report_rules`, and isolated-test rule seeding.
+- `/rules` GET returned 200 with 16 rules; invalid PUT weight returned 400.
+- Gate: category count `10`, candidate count `9`, rule count `16`, full backend suite `63 passed`.
+- R1 passed; next phase R2.

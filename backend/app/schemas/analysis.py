@@ -13,6 +13,7 @@ class RiskItemSchema(BaseModel):
     evidence: str | None = None
     reason: str | None = None
     recommendation: str | None = None
+    rule_id: str | None = None
 
 
 class RiskCreate(BaseModel):
@@ -21,6 +22,7 @@ class RiskCreate(BaseModel):
     evidence: str | None = None
     reason: str | None = None
     recommendation: str | None = None
+    rule_id: str | None = None
 
 
 class CategorySchema(BaseModel):

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
@@ -41,6 +41,18 @@ class Clause(Base):
     risks = relationship("Risk", back_populates="clause", cascade="all, delete-orphan", passive_deletes=True)
 
 
+class Rule(Base):
+    __tablename__ = "rules"
+
+    id = Column(String, primary_key=True)
+    category = Column(String, nullable=False, index=True)
+    patterns = Column(JSON, nullable=False)
+    condition = Column(Text, nullable=True)
+    weight = Column(Float, nullable=False)
+    explanation = Column(Text, nullable=False)
+    recommendation = Column(Text, nullable=False)
+
+
 class Risk(Base):
     __tablename__ = "risks"
 
@@ -51,5 +63,6 @@ class Risk(Base):
     reason = Column(Text, nullable=True)
     evidence = Column(Text, nullable=True)
     recommendation = Column(Text, nullable=True)
+    rule_id = Column(String, ForeignKey("rules.id", ondelete="SET NULL"), nullable=True)
 
     clause = relationship("Clause", back_populates="risks")

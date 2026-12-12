@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import json
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +17,14 @@ settings = Settings()
 async def lifespan(app: FastAPI):
     if settings.DATABASE_URL.startswith("sqlite"):
         Base.metadata.create_all(bind=engine)
+        from sqlalchemy.orm import Session
+        rules_path = Path(__file__).parent / "risk" / "rules.json"
+        rules = json.loads(rules_path.read_text(encoding="utf-8"))
+        with Session(engine) as db:
+            if db.query(contracts.Rule).count() == 0:
+                for rule in rules:
+                    db.add(contracts.Rule(id=rule["id"], category=rule["category"], patterns=rule["patterns"], condition=rule.get("condition"), weight=rule["weight"], explanation=rule["explanation"], recommendation=rule["recommendation"]))
+                db.commit()
     yield
 
 

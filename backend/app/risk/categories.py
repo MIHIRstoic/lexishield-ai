@@ -141,8 +141,37 @@ def risk_level_for(score: float) -> str:
 def label_to_category(label: str | RiskCategory) -> RiskCategory:
     if isinstance(label, RiskCategory):
         return label
-    normalized = label.strip().casefold()
-    for category in (*CATEGORIES, OTHER):
+    legacy_aliases = {
+        "limitation_of_liability": "liability",
+        "indemnification": "indemnity",
+        "payment_terms": "payment",
+        "governing_law_jurisdiction": "dispute_resolution",
+        "intellectual_property": "intellectual_property",
+        "non_compete": "non_compete",
+        "force_majeure": "other",
+    }
+    alias = legacy_aliases.get(label.strip().casefold(), label.strip().casefold())
+    normalized = alias
+    for category in CATEGORIES:
         if normalized in (category.key.casefold(), category.label.casefold()):
             return category
     return OTHER
+
+
+# Report-aligned taxonomy. This block replaces the legacy constants at module load.
+CATEGORIES = (
+    RiskCategory("payment", "Payment", "HIGH", ("payment", "due date", "late payment", "price", "fees"), "Payment obligations and cost changes."),
+    RiskCategory("termination", "Termination", "MEDIUM", ("terminate", "termination", "notice", "cure period"), "Contract exit rights and termination consequences."),
+    RiskCategory("liability", "Liability", "CRITICAL", ("liability", "indirect", "consequential", "damages", "shall not exceed"), "Limits or exclusions of financial liability."),
+    RiskCategory("indemnity", "Indemnity", "HIGH", ("indemnify", "hold harmless", "defend"), "One-sided or broad loss and claim protection."),
+    RiskCategory("confidentiality", "Confidentiality", "MEDIUM", ("confidential", "perpetual", "non-disclosure", "survive termination"), "Use, disclosure and survival of confidential information."),
+    RiskCategory("intellectual_property", "Intellectual property", "HIGH", ("intellectual property", "work product", "background ip", "moral rights", "licen", "license"), "Ownership and licensing of intellectual property."),
+    RiskCategory("renewal", "Renewal", "MEDIUM", ("renew", "renewal", "auto-renew", "notice"), "Automatic renewal and non-renewal notice obligations."),
+    RiskCategory("dispute_resolution", "Dispute resolution", "HIGH", ("jurisdiction", "courts of", "arbitration", "venue"), "Where and how disputes must be resolved."),
+    RiskCategory("non_compete", "Non-compete", "CRITICAL", ("non-compete", "shall not compete", "exclusivity", "solicit"), "Restrictions on business activity and post-term conduct."),
+)
+OTHER = RiskCategory("other", "Obligations / Other", "LOW", ("as reasonably required", "from time to time", "at its discretion"), "Unclassified or vague obligations.")
+CATEGORIES = (*CATEGORIES, OTHER)
+BY_KEY = {category.key: category for category in CATEGORIES}
+CANDIDATE_LABELS = tuple(category.label for category in CATEGORIES if category.key != "other")
+RISK_TIERS = {"critical": 76, "high": 51, "medium": 26, "low": 0}

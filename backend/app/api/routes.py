@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+import json
 import logging
 from pathlib import Path
 from threading import Lock
@@ -13,7 +14,7 @@ from app.core.config import Settings
 from app.core.database import get_db
 from app.core.files import UPLOAD_DIR, save_upload
 from app.crud import operations as crud
-from app.models.contracts import Clause, Contract, Risk
+from app.models.contracts import Clause, Contract, Risk, Rule
 from app.risk.categories import CATEGORIES, OTHER
 from app.schemas.analysis import (
     AcceptedAnalysisSchema,
@@ -148,6 +149,7 @@ def _analysis_clauses(analysis: dict) -> list[Clause]:
                 reason=risk.get("reason"),
                 evidence=risk.get("evidence"),
                 recommendation=risk.get("recommendation"),
+                rule_id=risk.get("rule_id"),
             )
             for risk in item.get("risks", [])
         ]
@@ -426,13 +428,55 @@ def delete_risk(risk_id: int, db: Session = Depends(get_db)):
     return Response(status_code=204)
 
 
+RULES_PATH = Path(__file__).resolve().parents[1] / "risk" / "rules.json"
+
+
+def _rule_payload(rule: Rule) -> dict:
+    return {
+        "id": rule.id,
+        "category": rule.category,
+        "patterns": rule.patterns,
+        "condition": getattr(rule, "condition", None),
+        "weight": rule.weight,
+        "explanation": rule.explanation,
+        "recommendation": rule.recommendation,
+    }
+
+
+@router.get("/rules", summary="List configured report rules")
+def get_rules(db: Session = Depends(get_db)):
+    """List the configured rules in category and id order."""
+    return [_rule_payload(rule) for rule in db.query(Rule).order_by(Rule.id).all()]
+
+
+@router.put("/rules", summary="Replace configured report rules")
+def put_rules(rules: list[dict], db: Session = Depends(get_db)):
+    """Validate, persist, and reload report rules."""
+    for rule in rules:
+        if not isinstance(rule.get("weight"), (int, float)) or not 0 <= rule["weight"] <= 1:
+            raise HTTPException(status_code=400, detail="Rule weight must be between 0 and 1.")
+        if not rule.get("id") or rule.get("category") not in {category.key for category in CATEGORIES}:
+            raise HTTPException(status_code=400, detail="Invalid rule id or category.")
+        if not isinstance(rule.get("patterns"), list):
+            raise HTTPException(status_code=400, detail="Rule patterns must be a list.")
+    try:
+        RULES_PATH.write_text(json.dumps(rules, indent=2) + "\n", encoding="utf-8")
+    except OSError as error:
+        raise HTTPException(status_code=500, detail="Could not write rules configuration.") from error
+    db.query(Rule).delete()
+    for rule in rules:
+        db.add(Rule(id=rule["id"], category=rule["category"], patterns=rule["patterns"], condition=rule.get("condition"), weight=rule["weight"], explanation=rule["explanation"], recommendation=rule["recommendation"]))
+    db.commit()
+    return [_rule_payload(rule) for rule in db.query(Rule).order_by(Rule.id).all()]
+
+
 @router.get(
     "/risk/categories",
     summary="List risk categories",
 )
 def get_risk_categories():
     """List the supported risk categories."""
-    return [_category_payload(category) for category in (*CATEGORIES, OTHER)]
+    return [_category_payload(category) for category in CATEGORIES]
 
 
 @router.post(

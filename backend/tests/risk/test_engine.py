@@ -13,13 +13,12 @@ from app.risk.engine import score_clause, score_document
 
 
 def test_categories_keep_frozen_keywords_and_candidate_labels():
-    assert len(CATEGORIES) == 14
-    assert len(CANDIDATE_LABELS) == 14
-    assert len(BY_KEY) == 15
-    assert "arbitration" in BY_KEY["governing_law_jurisdiction"].keywords
-    assert BY_KEY["governing_law_jurisdiction"].keywords.count("arbitration") == 2
-    assert "licen" in BY_KEY["intellectual_property"].keywords
-    assert "in entire" in BY_KEY["entire_agreement"].keywords
+    assert len(CATEGORIES) == 10
+    assert len(CANDIDATE_LABELS) == 9
+    assert len(BY_KEY) == 10
+    assert "arbitration" in BY_KEY["dispute_resolution"].keywords
+    assert "work product" in BY_KEY["intellectual_property"].keywords
+    assert "at its discretion" in BY_KEY["other"].keywords
     assert label_to_category("unknown label") == OTHER
 
 
