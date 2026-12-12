@@ -37,3 +37,13 @@
 - Added the Render Blueprint in `render.yaml` and manual Render/Vercel steps in `docs/DEPLOY.md`; linked the guide from the README.
 - `RENDER_API_KEY` and `VERCEL_TOKEN` are unset, and provider CLIs are unavailable, so no provider deployment was attempted.
 - P8 manual-deploy gate satisfied: deployment guide is written. `STATE.md` records `blocked_on: deployment manual`; API/frontend production URLs remain unset.
+
+## P9 — Live real-PDF test
+
+- Live health: `GET https://lexishield-api.onrender.com/health` returned `{"status":"ok","classifier":"keyword"}`.
+- Live MSA upload: `vendor_msa_acme_2.pdf`, ID `5`, 14 clauses, 8 risks, overall score `39.7`, Service Agreement.
+- Live `/analyze` MSA: 14 clauses, 39.7 overall score, keyword-fallback, duration `9.77 ms`.
+- Live `/analyze` invoice: HTTP 200 with `status=Rejected`, domain confidence `0.125`, four-key Rejected payload.
+- Live `/analyze` text/plain: HTTP 400 with `detail.error=Invalid file type.` and dict detail.
+- Live `GET /contracts/1/report`: HTTP 200; contract/clauses/risks nested report retrieved.
+- Browser verification remains pending because no Vercel production URL is currently recorded.
