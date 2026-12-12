@@ -96,3 +96,12 @@
 - Exact gate: LIAB-01 + LIAB-02 `0.74/high`; TERM-01 `0.40/medium`; CONF-02 `0.25/low`; no rules `0.0/low`.
 - Backend: `63 passed`; frontend: `npx tsc -b` and `npm run build` passed.
 - R2 passed; next phase R3.
+
+## R3 — TF-IDF Logistic Regression classifier
+
+- Added 120 labelled clause examples across ten report categories in `app/aiml/training_data.py`.
+- Added `TfidfClassifier`, low-confidence `Other / Needs review`, and default `tfidf-logreg` classifier mode.
+- Trained and committed `backend/models/clause_model.joblib` at 23 KB.
+- Cross-validation macro F1: `0.53`; accuracy: `0.53` across 120 examples.
+- R3 gate: health `{'status':'ok','classifier':'tfidf'}`; MSA `tfidf-logreg`, 14 clauses, six categories.
+- Backend: `63 passed`; R3 passed; next phase R4.

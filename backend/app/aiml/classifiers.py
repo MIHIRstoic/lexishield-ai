@@ -6,6 +6,7 @@ from app.risk.categories import CANDIDATE_LABELS, CATEGORIES, OTHER, RiskCategor
 
 
 KEYWORD_CLASSIFIER_NAME = "keyword-fallback"
+TFIDF_CLASSIFIER_NAME = "tfidf-logreg"
 ZERO_SHOT_CLASSIFIER_NAME = "zero-shot (facebook/bart-large-mnli)"
 
 
@@ -51,6 +52,32 @@ class KeywordClassifier:
         }
 
 
+class TfidfClassifier:
+    classifier_used = TFIDF_CLASSIFIER_NAME
+
+    def __init__(self, model_path: str | None = None):
+        import joblib
+        from pathlib import Path
+
+        path = Path(model_path) if model_path else Path(__file__).resolve().parents[2] / "models" / "clause_model.joblib"
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        self._pipeline = joblib.load(path)
+        self._classes = list(getattr(self._pipeline.named_steps["clf"], "classes_", CANDIDATE_LABELS))
+
+    def classify(self, text: str) -> dict:
+        probabilities = self._pipeline.predict_proba([text])[0]
+        ranked = sorted(zip(self._classes, probabilities), key=lambda item: item[1], reverse=True)
+        label, confidence = ranked[0]
+        if float(confidence) < 0.25:
+            label = "Other / Needs review"
+        alternatives = [
+            {"label": candidate, "score": round(float(score), 4)}
+            for candidate, score in ranked[1:4]
+        ]
+        return {"label": str(label), "score": round(float(confidence), 4), "alternatives": alternatives}
+
+
 class ZeroShotClassifier:
     classifier_used = ZERO_SHOT_CLASSIFIER_NAME
 
@@ -86,14 +113,26 @@ _zero_shot_classifier: ZeroShotClassifier | None = None
 _zero_shot_unavailable = False
 
 
-def get_classifier(mode: str = "keyword") -> ClauseClassifier:
-    global _zero_shot_classifier, _zero_shot_unavailable
-    if mode.casefold() != "zero-shot" or _zero_shot_unavailable:
+_tfidf_classifier: TfidfClassifier | None = None
+
+
+def get_classifier(mode: str = "tfidf") -> ClauseClassifier:
+    global _zero_shot_classifier, _zero_shot_unavailable, _tfidf_classifier
+    if mode.casefold() == "keyword":
         return _keyword_classifier
-    if _zero_shot_classifier is None:
-        try:
-            _zero_shot_classifier = ZeroShotClassifier()
-        except Exception:
-            _zero_shot_unavailable = True
+    if mode.casefold() == "zero-shot":
+        if _zero_shot_unavailable:
             return _keyword_classifier
-    return _zero_shot_classifier
+        if _zero_shot_classifier is None:
+            try:
+                _zero_shot_classifier = ZeroShotClassifier()
+            except Exception:
+                _zero_shot_unavailable = True
+                return _keyword_classifier
+        return _zero_shot_classifier
+    if _tfidf_classifier is None:
+        try:
+            _tfidf_classifier = TfidfClassifier()
+        except Exception:
+            return _keyword_classifier
+    return _tfidf_classifier

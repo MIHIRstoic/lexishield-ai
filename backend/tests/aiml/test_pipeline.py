@@ -3,6 +3,7 @@ import pytest
 
 from app.aiml.classifiers import (
     KEYWORD_CLASSIFIER_NAME,
+    TFIDF_CLASSIFIER_NAME,
     KeywordClassifier,
     get_classifier,
 )
@@ -121,7 +122,7 @@ def test_pipeline_accepts_msa_with_scored_clauses_under_five_seconds():
     assert all(clause["risk_score"] is not None for clause in result["clauses"])
     assert result["clauses"][0]["page_number"] == 1
     assert result["clauses"][-1]["page_number"] == 2
-    assert result["meta"]["classifier_used"] == KEYWORD_CLASSIFIER_NAME
+    assert result["meta"]["classifier_used"] in {KEYWORD_CLASSIFIER_NAME, TFIDF_CLASSIFIER_NAME}
     assert result["meta"]["duration_ms"] < 5000
 
 

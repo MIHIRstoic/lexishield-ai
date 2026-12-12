@@ -312,7 +312,7 @@ def test_demo_api_key_is_enforced_only_when_configured(client, monkeypatch):
 
 def test_root_health_and_route_summaries_are_available(client):
     assert client.get("/").status_code == 200
-    assert client.get("/health").json() == {"status": "ok", "classifier": "keyword"}
+    assert client.get("/health").json() == {"status": "ok", "classifier": "tfidf"}
     paths = client.get("/openapi.json").json()["paths"]
     assert len(paths) == 15
     assert all(operation.get("summary") for path in paths.values() for operation in path.values())

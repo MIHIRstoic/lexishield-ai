@@ -11,7 +11,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.6
       - key: CLASSIFIER_MODE
-        value: keyword
+        value: tfidf
       - key: CORS_ORIGINS
         sync: false
       - key: RATE_LIMIT_UPLOADS

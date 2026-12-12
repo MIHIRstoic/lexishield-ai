@@ -66,7 +66,7 @@ def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
             },
         ],
         "meta": {
-            "classifier_used": "keyword-fallback",
+            "classifier_used": "tfidf-logreg",
             "confidence_threshold": 0.25,
             "domain_threshold": 0.35,
             "duration_ms": 1,
