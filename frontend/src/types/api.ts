@@ -7,6 +7,7 @@ export interface RiskItem {
   evidence?: string | null
   reason?: string | null
   recommendation?: string | null
+  rule_id?: string | null
 }
 
 export interface RiskCategory {
@@ -52,6 +53,7 @@ export interface Contract {
   classifier_used?: string | null
   rejection_reason?: string
   clauses: Clause[]
+  missing_protections?: string[]
 }
 
 export interface AnalysisResult {

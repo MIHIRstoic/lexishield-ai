@@ -123,3 +123,11 @@
 - Added missing-protection derivation for liability, indemnity, confidentiality, termination, and payment in accepted analyses and saved reports.
 - R5 gate: download test passed with HTML content, attachment disposition, rule ID text, and missing-protection section; backend `65 passed`; frontend build passed.
 - R5 passed; next phase R6.
+
+## R6 — Report-conformant UI
+
+- Updated the report gauge and clause scores to 0–1, with Low/Medium/High text and colour bands.
+- Added category and severity dropdown filters, live clause count, clear control, and expandable clause rows with rule IDs and recommendations.
+- Added a horizontal Low/Medium/High risk distribution chart, download button, and missing-protections card.
+- R6 gate: `npx tsc -b` and `npm run build` passed; no `critical` references; no legacy `/ 100` score labels.
+- Backend compatibility: `65 passed`; R6 passed; next phase R7.

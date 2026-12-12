@@ -59,6 +59,10 @@ export function getRiskCategories(): Promise<RiskCategory[]> {
   return request<RiskCategory[]>('/risk/categories')
 }
 
+export function getDownloadUrl(id: number | string): string {
+  return `${API_BASE_URL}/download/${encodeURIComponent(id)}`
+}
+
 export function getHealth(): Promise<{ status: string; classifier: string }> {
   return request('/health')
 }

@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { FiArrowLeft, FiExternalLink, FiFileText } from 'react-icons/fi'
+import { FiArrowLeft, FiChevronDown, FiDownload, FiExternalLink, FiFileText, FiX } from 'react-icons/fi'
 import { Badge, Card } from '../components/ui'
-import { getContractReport, getRiskCategories } from '../lib/api'
+import { getContractReport, getDownloadUrl, getRiskCategories } from '../lib/api'
 import { getTier } from '../lib/tiers'
 import type { Clause, RiskLevel } from '../types/api'
 
@@ -22,21 +23,21 @@ function ContractError({ message }: { message: string }) {
 
 function RiskGauge({ score, level }: { score: number; level?: string | null }) {
   const tier = getTier(level)
-  const boundedScore = Math.min(100, Math.max(0, score))
+  const boundedScore = Math.min(1, Math.max(0, score))
   return (
     <div className="flex flex-col items-center">
       <div
         className="grid size-40 place-items-center rounded-full"
         style={{
-          background: `conic-gradient(#4f46e5 ${boundedScore * 3.6}deg, rgb(226 232 240) ${boundedScore * 3.6}deg)`,
+          background: `conic-gradient(#4f46e5 ${boundedScore * 360}deg, rgb(226 232 240) ${boundedScore * 360}deg)`,
         }}
         role="img"
-        aria-label={`Overall risk score ${score.toFixed(1)} out of 100`}
+        aria-label={`Overall risk score ${score.toFixed(2)} of 1`}
       >
         <div className="grid size-32 place-items-center rounded-full bg-white text-center dark:bg-slate-950">
           <span>
-            <strong className="block text-3xl">{score.toFixed(1)}</strong>
-            <span className="text-xs text-slate-500">out of 100</span>
+            <strong className="block text-3xl">{score.toFixed(2)}</strong>
+            <span className="text-xs text-slate-500">of 1</span>
           </span>
         </div>
       </div>
@@ -49,6 +50,9 @@ function RiskGauge({ score, level }: { score: number; level?: string | null }) {
 
 export function ContractPage() {
   const { id = '' } = useParams()
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [severityFilter, setSeverityFilter] = useState('all')
+  const [expandedClause, setExpandedClause] = useState<string | null>(null)
   const { data: contract, isLoading, error } = useQuery({
     queryKey: ['contract', id],
     queryFn: () => getContractReport(id),
@@ -65,6 +69,13 @@ export function ContractPage() {
   const overallLevel =
     levels.find((level) => tierCounts[level] > 0) || 'low'
   const overallScore = contract.overall_score ?? 0
+  const categoryOptions = Array.from(new Set(contract.clauses.map((clause) => clause.clause_type).filter(Boolean))) as string[]
+  const filteredClauses = contract.clauses.filter((clause) => {
+    const categoryMatches = categoryFilter === 'all' || clause.clause_type === categoryFilter
+    const severityMatches = severityFilter === 'all' || clause.risk_level === severityFilter
+    return categoryMatches && severityMatches
+  })
+  const distribution = levels.map((level) => ({ level, count: tierCounts[level] }))
 
   return (
     <>
@@ -81,7 +92,16 @@ export function ContractPage() {
             {contract.contract_type || 'Contract'} · {contract.page_count ?? '—'} pages · {contract.domain || 'Domain pending'}
           </p>
         </div>
-        <Badge>{contract.classifier_used || 'Analysis complete'}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge>{contract.classifier_used || 'Analysis complete'}</Badge>
+          <a
+            href={getDownloadUrl(contract.id)}
+            download
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <FiDownload /> Download
+          </a>
+        </div>
       </div>
 
       {contract.status === 'rejected' ? (
@@ -120,8 +140,74 @@ export function ContractPage() {
             </Card>
           </div>
 
+          {contract.missing_protections?.length ? (
+            <Card className="mt-6">
+              <h2 className="font-bold">Missing protections</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {contract.missing_protections.map((category) => (
+                  <Badge key={category}>{category.replaceAll('_', ' ')}</Badge>
+                ))}
+              </div>
+            </Card>
+          ) : null}
+
+          <Card className="mt-6">
+            <h2 className="mb-4 text-lg font-bold">Risk distribution</h2>
+            <div className="space-y-3">
+              {distribution.map(({ level, count }) => {
+                const tier = getTier(level)
+                const width = contract.clauses.length ? (count / contract.clauses.length) * 100 : 0
+                return (
+                  <div key={level} className="grid grid-cols-[70px_1fr_30px] items-center gap-3 text-sm">
+                    <span className="font-medium">{tier.label}</span>
+                    <div className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="h-full rounded-full bg-current" style={{ width: `${width}%`, color: level === 'high' ? '#e11d48' : level === 'medium' ? '#d97706' : '#059669' }} />
+                    </div>
+                    <span className="text-right text-slate-500">{count}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+
           <Card className="mt-6 overflow-x-auto">
-            <h2 className="mb-5 text-lg font-bold">Analyzed clauses</h2>
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">Analyzed clauses</h2>
+                <p className="mt-1 text-sm text-slate-500">{filteredClauses.length} of {contract.clauses.length} clauses</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Filter by category"
+                  value={categoryFilter}
+                  onChange={(event) => setCategoryFilter(event.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <option value="all">All categories</option>
+                  {categoryOptions.map((category) => (
+                    <option key={category} value={category}>{category.replaceAll('_', ' ')}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter by severity"
+                  value={severityFilter}
+                  onChange={(event) => setSeverityFilter(event.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <option value="all">All severity</option>
+                  {levels.map((level) => <option key={level} value={level}>{getTier(level).label}</option>)}
+                </select>
+                {(categoryFilter !== 'all' || severityFilter !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => { setCategoryFilter('all'); setSeverityFilter('all') }}
+                    className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <FiX /> Clear
+                  </button>
+                )}
+              </div>
+            </div>
             {contract.clauses.length ? (
               <table className="w-full min-w-[700px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-wide text-slate-500">
@@ -135,10 +221,13 @@ export function ContractPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {contract.clauses.map((clause) => {
+                  {filteredClauses.map((clause) => {
                     const tier = getTier(clause.risk_level)
+                    const clauseKey = String(clause.id ?? clause.clause_id)
+                    const expanded = expandedClause === clauseKey
                     return (
-                      <tr key={clause.id}>
+                      <>
+                      <tr key={clauseKey}>
                         <td className="py-4 pr-3">
                           <span className="font-semibold">
                             {clause.clause_number ? `${clause.clause_number}. ` : ''}
@@ -148,22 +237,50 @@ export function ContractPage() {
                         </td>
                         <td className="py-4 pr-3">{clause.clause_type?.replaceAll('_', ' ') || 'Unclassified'}</td>
                         <td className="py-4 pr-3">{clause.confidence == null ? '—' : `${(clause.confidence * 100).toFixed(0)}%`}</td>
-                        <td className="py-4 pr-3">{clause.risk_score?.toFixed(1) ?? '—'}</td>
+                        <td className="py-4 pr-3">{clause.risk_score?.toFixed(2) ?? '—'}</td>
                         <td className="py-4 pr-3">
                           <span className={`rounded-full border px-2 py-1 text-xs font-semibold ${tier.className}`}>
                             {tier.label}
                           </span>
                         </td>
                         <td className="py-4">
-                          <Link
-                            aria-label={`View ${clause.heading || 'clause'} details`}
-                            className="text-indigo-600 hover:text-indigo-800 dark:text-indigo-300"
-                            to={`/contracts/${contract.id}/clauses/${clause.id}`}
+                          <button
+                            type="button"
+                            aria-expanded={expanded}
+                            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${clause.heading || 'clause'} details`}
+                            onClick={() => setExpandedClause(expanded ? null : clauseKey)}
+                            className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 dark:text-indigo-300"
                           >
-                            <FiExternalLink />
-                          </Link>
+                            <FiChevronDown className={expanded ? 'rotate-180 transition-transform' : 'transition-transform'} />
+                          </button>
                         </td>
                       </tr>
+                      {expanded && (
+                        <tr key={`${clauseKey}-expanded`}>
+                          <td colSpan={6} className="bg-slate-50 px-4 py-4 dark:bg-slate-900/60">
+                            <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{clause.text}</p>
+                            {clause.risks.length ? (
+                              <div className="mt-3 space-y-2">
+                                {clause.risks.map((risk, index) => (
+                                  <div key={risk.id ?? index} className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
+                                    {risk.rule_id && <span className="mr-2 font-mono text-xs text-indigo-600 dark:text-indigo-300">{risk.rule_id}</span>}
+                                    <strong>{risk.risk_type}</strong>
+                                    {risk.reason && <p className="mt-1 text-slate-600 dark:text-slate-300">{risk.reason}</p>}
+                                    {risk.recommendation && <p className="mt-1"><strong>Suggested action:</strong> {risk.recommendation}</p>}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
+                            <Link
+                              to={`/contracts/${contract.id}/clauses/${clause.id}`}
+                              className="mt-3 inline-flex items-center gap-1 text-sm text-indigo-600"
+                            >
+                              <FiExternalLink /> View clause page
+                            </Link>
+                          </td>
+                        </tr>
+                      )}
+                      </>
                     )
                   })}
                 </tbody>
@@ -256,7 +373,7 @@ export function ClausePage() {
         <h1 className="mt-2 text-3xl font-bold">{clause.heading || clause.clause_type || 'Clause details'}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tier.className}`}>
-            {tier.label} · {clause.risk_score?.toFixed(1) ?? '—'}
+            {tier.label} · {clause.risk_score?.toFixed(2) ?? '—'}
           </span>
           <span className="text-sm text-slate-500">
             Confidence {clause.confidence == null ? '—' : `${(clause.confidence * 100).toFixed(0)}%`}
