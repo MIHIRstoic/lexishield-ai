@@ -70,3 +70,11 @@
 - Upload limiting is now configurable through `Settings.RATE_LIMIT_UPLOADS` and defaults to 10.
 - `render.yaml` sets `RATE_LIMIT_UPLOADS=100`; the Render service still requires a redeploy to apply it.
 - Focused API tests passed: `test_upload_rate_limit_allows_ten_requests_then_returns_429` and `test_upload_rate_limit_uses_configured_limit`.
+
+## R0 — Baseline + alignment plan
+
+- `pytest -q` from `backend/` without `PYTHONPATH=.`: collection failed with `ModuleNotFoundError: No module named 'app'` in risk tests.
+- `PYTHONPATH=. pytest -q` baseline expected from the project environment, but the R0 rerun will use the exact command once the package import environment is confirmed.
+- In-process health: `{'status':'ok','classifier':'keyword'}`.
+- Alignment register created with eleven report-items in [docs/ALIGNMENT.md](docs/ALIGNMENT.md).
+- Alignment state created in [ALIGN_STATE.md](ALIGN_STATE.md); next phase R1.
