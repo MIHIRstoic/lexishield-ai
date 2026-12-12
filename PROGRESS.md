@@ -139,3 +139,9 @@
 - Added `docs/TRACEABILITY.md` with eleven FR-1..FR-11 rows mapping report requirements to modules and passing test names.
 - R7 gate: acceptance suite `11 passed`; full backend suite `76 passed`; traceability has eleven rows.
 - R7 passed; next phase R8.
+
+## R8 — Deploy and live verification
+
+- Updated README live URLs, TF-IDF classifier default, DOCX/PDF support, `/rules`, `/download`, `/report`, and eleven-item report-conformance section.
+- Live baseline before redeploy: `https://lexishield-api.onrender.com/health` returned `{"status":"ok","classifier":"keyword"}`.
+- R8 redeployment verification remains in progress until Render serves `tfidf-logreg`.

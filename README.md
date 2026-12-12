@@ -8,8 +8,8 @@ Deployment steps: [Render and Vercel manual deployment](docs/DEPLOY.md).
 
 | Service | URL |
 |---|---|
-| API | To be deployed |
-| Frontend | To be deployed |
+| API | https://lexishield-api.onrender.com |
+| Frontend | https://lexishield-ai.vercel.app |
 
 ## Screenshots
 
@@ -49,18 +49,22 @@ alembic upgrade head
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-SQLite is the default database and is created automatically when the app starts. Set `DATABASE_URL` to a PostgreSQL connection string for a PostgreSQL database. The default classifier is `keyword`; other settings include `CLASSIFIER_MODE`, `CONFIDENCE_THRESHOLD`, `DOMAIN_THRESHOLD`, `MAX_UPLOAD_MB`, `MAX_PAGES`, `CORS_ORIGINS`, and optional `DEMO_API_KEY`.
+SQLite is the default database and is created automatically when the app starts. Set `DATABASE_URL` to a PostgreSQL connection string for a PostgreSQL database. The default classifier is `tfidf-logreg`; other settings include `CLASSIFIER_MODE`, `CONFIDENCE_THRESHOLD`, `DOMAIN_THRESHOLD`, `MAX_UPLOAD_MB`, `MAX_PAGES`, `CORS_ORIGINS`, and optional `DEMO_API_KEY`.
 
 Useful endpoints:
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/health` | Service and classifier status |
-| `POST` | `/analyze` | Analyze a PDF without saving a report |
+| `POST` | `/analyze` | Analyze a PDF or DOCX without saving a report |
 | `POST` | `/contracts/upload` | Analyze and persist a nested contract report |
 | `GET` | `/contracts` | List saved contracts |
 | `GET` | `/contracts/{id}/report` | Read a contract with clauses and risks |
 | `GET` | `/risk/categories` | List risk categories |
+| `GET` | `/rules` | List configurable report rules |
+| `PUT` | `/rules` | Replace configurable report rules |
+| `GET` | `/download/{id}` | Download a printable HTML report |
+| `GET` | `/report/{id}` | Alias the canonical nested contract report |
 
 Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
 
@@ -118,15 +122,31 @@ The [samples/](samples/) directory contains:
 | 3 | S1 | PDF validation, deduplicated upload, rate limit, atomic nested persistence | `backend/app/core/files.py`, `backend/app/api/routes.py` |
 | 4 | S2 | PDF extraction, page limits, text normalization, repeated-header cleanup | `backend/app/aiml/pdf_extract.py`, `backend/app/aiml/text_clean.py` |
 | 5 | S2 | Three-domain screening, supported contract typing, invoice rejection | `backend/app/aiml/domain_screening.py` |
-| 6 | S2 | Numbered clause segmentation, keyword classification, optional zero-shot classifier | `backend/app/aiml/clause_segmenter.py`, `backend/app/aiml/classifiers.py` |
-| 7 | S4 | Frozen 15-category taxonomy, clause/document scores, tiers, risk findings | `backend/app/risk/categories.py`, `backend/app/risk/engine.py`, `backend/app/risk/rules.py` |
+| 6 | S2 | Numbered clause segmentation, TF-IDF/Logistic Regression classification, keyword fallback | `backend/app/aiml/clause_segmenter.py`, `backend/app/aiml/classifiers.py` |
+| 7 | S4 | Ten report categories, 16-rule config, three-band 0–1 clause/document scores | `backend/app/risk/categories.py`, `backend/app/risk/rules.json`, `backend/app/risk/engine.py` |
 | 8 | S3 | Landing page, responsive workspace shell, light/dark theme, reusable UI components | `frontend/src/pages/`, `frontend/src/components/`, `frontend/src/context/ThemeContext.tsx` |
 | 9 | S3 | Demo auth and validated sign-in form | `frontend/src/context/AuthContext.tsx`, `frontend/src/pages/LoginPage.tsx` |
 | 10 | S3 | API client, live dashboard/history, upload, report, clause, and profile views | `frontend/src/lib/api.ts`, `frontend/src/pages/WorkspacePages.tsx`, `frontend/src/pages/ContractPages.tsx` |
 
+## Conformance to the project report
+
+| # | Report alignment item | Completed in |
+|---|---|---|
+| 1 | Ten-category taxonomy | R1 |
+| 2 | Configurable JSON rule base | R1 |
+| 3 | `GET` and `PUT /rules` | R1 |
+| 4 | Rule entities and `rule_id` findings | R1 |
+| 5 | 0–1 diminishing clause score and three bands | R2 |
+| 6 | Importance-weighted document score | R2 |
+| 7 | TF-IDF + Logistic Regression classifier | R3 |
+| 8 | PDF/DOCX support and temp-file deletion | R4 |
+| 9 | Printable HTML `/download/{id}` report | R5 |
+| 10 | Missing-protection summary | R5 |
+| 11 | Filterable, expandable three-band UI | R6 |
+
 ## Known limits
 
-- Keyword classification is the default. The `facebook/bart-large-mnli` zero-shot mode is optional and requires additional model dependencies and memory.
+- TF-IDF + Logistic Regression is the committed default classifier. The keyword fallback is used if the joblib model is unavailable.
 - There is no OCR; scanned PDFs without extractable text are rejected.
 - Demo authentication is client-side mock auth, not production identity management.
 - Upload throttling is in-memory and is intended for a single-process demo deployment.
