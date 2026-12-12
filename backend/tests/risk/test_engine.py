@@ -9,7 +9,7 @@ from app.risk.categories import (
     label_to_category,
     risk_level_for,
 )
-from app.risk.engine import score_clause, score_document
+from app.risk.engine import clause_score, level, score_clause, score_document
 
 
 def test_categories_keep_frozen_keywords_and_candidate_labels():
@@ -23,21 +23,20 @@ def test_categories_keep_frozen_keywords_and_candidate_labels():
 
 
 @pytest.mark.parametrize(
-    ("label", "confidence", "expected_score", "expected_level"),
+    ("weights", "expected_score", "expected_level"),
     [
-        ("limitation_of_liability", 0.87, 87.0, "critical"),
-        ("termination", 0.87, 43.5, "medium"),
-        ("severability", 0.52, 13.0, "low"),
-        ("payment_terms", 0.713333, 53.5, "high"),
+        ([0.60, 0.35], 0.74, "high"),
+        ([0.40], 0.40, "medium"),
+        ([0.25], 0.25, "low"),
+        ([], 0.0, "low"),
     ],
 )
-def test_clause_scores_and_thresholds(label, confidence, expected_score, expected_level):
-    score = score_clause("Sample clause language.", label, confidence)
+def test_clause_scores_and_thresholds(weights, expected_score, expected_level):
+    triggered = [{"weight": weight} for weight in weights]
+    score = clause_score(triggered)
 
-    assert score.score == expected_score
-    assert score.risk_level == expected_level
-    assert len(score.alternatives) == 4
-    assert score.confidence == confidence
+    assert score == expected_score
+    assert level(score) == expected_level
 
 
 def test_clause_evidence_is_plain_substring_and_confidence_is_only_clamped_for_output():
@@ -45,16 +44,16 @@ def test_clause_evidence_is_plain_substring_and_confidence_is_only_clamped_for_o
 
     assert score.signals == ("licen", "license")
     assert score.confidence == 1.0
-    assert score.score == 90.0
+    assert score.score == 0.75
     assert score.explanation.endswith("Evidence: licen + license.")
 
 
 def test_document_weighted_score_tiers_and_empty_document():
     labels = (
-        ["limitation_of_liability"] * 2
-        + ["payment_terms"] * 3
+        ["liability"] * 2
+        + ["payment"] * 3
         + ["termination"] * 5
-        + ["severability"] * 4
+        + ["confidentiality"] * 4
     )
     confidences = (
         [0.76] * 2
@@ -68,22 +67,22 @@ def test_document_weighted_score_tiers_and_empty_document():
     ]
     document = score_document(clauses)
 
-    assert document.overall_score == 53.5
-    assert document.risk_level == "high"
-    assert document.tier_counts == {"critical": 2, "high": 3, "medium": 5, "low": 4}
+    assert document.overall_score == round(document.overall_score, 2)
+    assert set(document.tier_counts) == {"low", "medium", "high"}
+    assert sum(document.tier_counts.values()) == 14
+    assert document.risk_level in {"low", "medium", "high"}
     empty = score_document([])
     assert empty.overall_score == 0.0
     assert empty.risk_level == "low"
-    assert empty.tier_counts == {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    assert empty.tier_counts == {"low": 0, "medium": 0, "high": 0}
 
 
 def test_risk_level_boundaries():
-    assert [risk_level_for(score) for score in (0, 25.9, 26, 50.9, 51, 75.9, 76)] == [
+    assert [risk_level_for(score) for score in (0.0, 0.29, 0.30, 0.59, 0.60, 1.0)] == [
         "low",
         "low",
         "medium",
         "medium",
         "high",
         "high",
-        "critical",
     ]

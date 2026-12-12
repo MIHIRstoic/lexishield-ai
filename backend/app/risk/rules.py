@@ -70,7 +70,7 @@ RULE_TEMPLATES = {
 def detect_risks(text: str, category: str, confidence: float) -> list[RiskItem]:
     selected = label_to_category(category)
     template = RULE_TEMPLATES.get(selected.key)
-    if selected.level not in {"HIGH", "CRITICAL"} or confidence < 0.25 or not template or not text:
+    if selected.level not in {"HIGH", "MEDIUM", "LOW"} or confidence < 0.25 or not template or not text:
         return []
 
     risk_type, reason, recommendation = template
@@ -78,7 +78,7 @@ def detect_risks(text: str, category: str, confidence: float) -> list[RiskItem]:
         RiskItem(
             rule_id="LEGACY",
             risk_type=risk_type,
-            risk_level="high" if selected.level == "CRITICAL" else "medium",
+            risk_level="high" if selected.level == "HIGH" else "medium",
             evidence=text[:240],
             reason=reason,
             recommendation=recommendation,

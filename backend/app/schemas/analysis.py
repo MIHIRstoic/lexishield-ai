@@ -9,7 +9,7 @@ class RiskItemSchema(BaseModel):
 
     id: int
     risk_type: str | None = None
-    risk_level: str | None = None
+    risk_level: Literal["low", "medium", "high"] | None = None
     evidence: str | None = None
     reason: str | None = None
     recommendation: str | None = None
@@ -18,7 +18,7 @@ class RiskItemSchema(BaseModel):
 
 class RiskCreate(BaseModel):
     risk_type: str
-    risk_level: str
+    risk_level: Literal["low", "medium", "high"]
     evidence: str | None = None
     reason: str | None = None
     recommendation: str | None = None
@@ -44,7 +44,7 @@ class ClauseSchema(BaseModel):
     page_number: int | None = None
     confidence: float | None = None
     risk_score: float | None = None
-    risk_level: str | None = None
+    risk_level: Literal["low", "medium", "high"] | None = None
     risks: list[RiskItemSchema] = Field(default_factory=list)
 
 
@@ -56,7 +56,7 @@ class ClauseCreate(BaseModel):
     page_number: int | None = None
     confidence: float | None = None
     risk_score: float | None = None
-    risk_level: str | None = None
+    risk_level: Literal["low", "medium", "high"] | None = None
 
 
 class ContractSchema(BaseModel):

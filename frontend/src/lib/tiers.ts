@@ -1,10 +1,6 @@
 import type { RiskLevel } from '../types/api'
 
 export const tierStyles: Record<RiskLevel, { label: string; className: string }> = {
-  critical: {
-    label: 'Critical',
-    className: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-900',
-  },
   high: {
     label: 'High',
     className: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950 dark:text-orange-200 dark:border-orange-900',

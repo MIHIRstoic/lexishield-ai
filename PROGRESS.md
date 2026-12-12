@@ -87,3 +87,12 @@
 - `/rules` GET returned 200 with 16 rules; invalid PUT weight returned 400.
 - Gate: category count `10`, candidate count `9`, rule count `16`, full backend suite `63 passed`.
 - R1 passed; next phase R2.
+
+## R2 — Report scoring model
+
+- Implemented clause score `1 - product(1-w)` with 0.30/0.60 three bands and 0–1 output.
+- Implemented document weighted average with liability, indemnity, and termination importance 2.0; tier counts now low/medium/high only.
+- Removed CRITICAL from backend application code and frontend types/pages.
+- Exact gate: LIAB-01 + LIAB-02 `0.74/high`; TERM-01 `0.40/medium`; CONF-02 `0.25/low`; no rules `0.0/low`.
+- Backend: `63 passed`; frontend: `npx tsc -b` and `npm run build` passed.
+- R2 passed; next phase R3.

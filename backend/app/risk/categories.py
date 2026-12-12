@@ -11,14 +11,14 @@ class RiskCategory:
 
     @property
     def weight(self) -> float:
-        return {"LOW": 0.25, "MEDIUM": 0.5, "HIGH": 0.75, "CRITICAL": 1.0}[self.level]
+        return {"LOW": 0.25, "MEDIUM": 0.5, "HIGH": 0.75}[self.level]
 
 
 CATEGORIES = (
     RiskCategory(
         "limitation_of_liability",
         "Limitation of Liability",
-        "CRITICAL",
+        "HIGH",
         ("liability cap", "cap on liability", "maximum liability", "capped at", "aggregate liability", "total liability", "shall not exceed", "limitation of liability", "limit liabilities", "no liability", "waive", "waiver of liability", "indirect damages", "consequential", "incidental damages", "special damages"),
         "Caps or excludes damages; a low/zero cap exposes the customer to uncapped financial risk.",
     ),
@@ -46,7 +46,7 @@ CATEGORIES = (
     RiskCategory(
         "data_protection",
         "Data Protection & Privacy",
-        "CRITICAL",
+        "HIGH",
         ("gdpr", "ccpa", "data protection", "personal data", "privacy", "data controller", "data processor", "data subject", "breach", "notification", "subprocessor", "sub-processing", "data transfer", "consent", "retention", "right to deletion", "right to be forgotten"),
         "Regulates handling of personal data; non-compliant processor/controller terms carry large regulatory fines.",
     ),
@@ -81,7 +81,7 @@ CATEGORIES = (
     RiskCategory(
         "non_compete",
         "Non-Compete / Restrictive Use",
-        "CRITICAL",
+        "HIGH",
         ("non-compete", "noncompete", "non-solicitation", "nonsolicit", "restricted", "exclusivity", "exclusive", "compete", "solicits", "customers", "prospects", "employees"),
         "Restricts post-relationship activity; broad non-competes/non-solicits can paralyze a customer's business.",
     ),
@@ -125,12 +125,10 @@ OTHER = RiskCategory(
 
 BY_KEY = {category.key: category for category in (*CATEGORIES, OTHER)}
 CANDIDATE_LABELS = tuple(category.label for category in CATEGORIES)
-RISK_TIERS = {"critical": 76, "high": 51, "medium": 26, "low": 0}
+RISK_TIERS = {"high": 0.60, "medium": 0.30, "low": 0.0}
 
 
 def risk_level_for(score: float) -> str:
-    if score >= RISK_TIERS["critical"]:
-        return "critical"
     if score >= RISK_TIERS["high"]:
         return "high"
     if score >= RISK_TIERS["medium"]:
@@ -162,16 +160,16 @@ def label_to_category(label: str | RiskCategory) -> RiskCategory:
 CATEGORIES = (
     RiskCategory("payment", "Payment", "HIGH", ("payment", "due date", "late payment", "price", "fees"), "Payment obligations and cost changes."),
     RiskCategory("termination", "Termination", "MEDIUM", ("terminate", "termination", "notice", "cure period"), "Contract exit rights and termination consequences."),
-    RiskCategory("liability", "Liability", "CRITICAL", ("liability", "indirect", "consequential", "damages", "shall not exceed"), "Limits or exclusions of financial liability."),
+    RiskCategory("liability", "Liability", "HIGH", ("liability", "indirect", "consequential", "damages", "shall not exceed"), "Limits or exclusions of financial liability."),
     RiskCategory("indemnity", "Indemnity", "HIGH", ("indemnify", "hold harmless", "defend"), "One-sided or broad loss and claim protection."),
     RiskCategory("confidentiality", "Confidentiality", "MEDIUM", ("confidential", "perpetual", "non-disclosure", "survive termination"), "Use, disclosure and survival of confidential information."),
     RiskCategory("intellectual_property", "Intellectual property", "HIGH", ("intellectual property", "work product", "background ip", "moral rights", "licen", "license"), "Ownership and licensing of intellectual property."),
     RiskCategory("renewal", "Renewal", "MEDIUM", ("renew", "renewal", "auto-renew", "notice"), "Automatic renewal and non-renewal notice obligations."),
     RiskCategory("dispute_resolution", "Dispute resolution", "HIGH", ("jurisdiction", "courts of", "arbitration", "venue"), "Where and how disputes must be resolved."),
-    RiskCategory("non_compete", "Non-compete", "CRITICAL", ("non-compete", "shall not compete", "exclusivity", "solicit"), "Restrictions on business activity and post-term conduct."),
+    RiskCategory("non_compete", "Non-compete", "HIGH", ("non-compete", "shall not compete", "exclusivity", "solicit"), "Restrictions on business activity and post-term conduct."),
 )
 OTHER = RiskCategory("other", "Obligations / Other", "LOW", ("as reasonably required", "from time to time", "at its discretion"), "Unclassified or vague obligations.")
 CATEGORIES = (*CATEGORIES, OTHER)
 BY_KEY = {category.key: category for category in CATEGORIES}
 CANDIDATE_LABELS = tuple(category.label for category in CATEGORIES if category.key != "other")
-RISK_TIERS = {"critical": 76, "high": 51, "medium": 26, "low": 0}
+RISK_TIERS = {"high": 0.60, "medium": 0.30, "low": 0.0}

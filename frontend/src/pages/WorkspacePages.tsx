@@ -54,7 +54,7 @@ export function DashboardPage() {
     : '0.0'
   const needsReview = contracts.filter((contract) =>
     contract.clauses?.some((clause) =>
-      clause.risk_level === 'critical' || clause.risk_level === 'high',
+      clause.risk_level === 'high',
     ),
   ).length
 

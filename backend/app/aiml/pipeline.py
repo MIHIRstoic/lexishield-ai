@@ -1,4 +1,6 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
+import json
+from pathlib import Path
 from time import perf_counter
 
 from app.aiml.classifiers import KEYWORD_CLASSIFIER_NAME, KeywordClassifier, get_classifier
@@ -8,7 +10,7 @@ from app.aiml.pdf_extract import PipelineError, extract_pdf
 from app.aiml.text_clean import clean_pages
 from app.core.config import Settings
 from app.risk.categories import OTHER, label_to_category
-from app.risk.engine import ClauseScore, score_clause, score_document
+from app.risk.engine import ClauseScore, clause_score, level, score_clause, score_document
 from app.risk.rules import detect_risks
 
 
@@ -23,6 +25,12 @@ def _assemble_page_starts(pages: tuple[str, ...]) -> list[int]:
 
 def _fallback_to_keyword(classifier):
     return KeywordClassifier() if classifier.classifier_used != KEYWORD_CLASSIFIER_NAME else classifier
+
+
+_RULE_WEIGHTS = {
+    rule["id"]: rule["weight"]
+    for rule in json.loads((Path(__file__).parents[1] / "risk" / "rules.json").read_text(encoding="utf-8"))
+}
 
 
 def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
@@ -63,12 +71,15 @@ def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
         category = label_to_category(classification["label"])
         if confidence < settings.CONFIDENCE_THRESHOLD:
             category = OTHER
-        clause_score = score_clause(clause["text"], category, confidence)
-        scored.append(clause_score)
+        base_score = score_clause(clause["text"], category, confidence)
         risks = [
             asdict(item)
             for item in detect_risks(clause["text"], category.key, confidence)
         ]
+        triggered = [{"weight": _RULE_WEIGHTS.get(risk["rule_id"])} for risk in risks if risk.get("rule_id") in _RULE_WEIGHTS]
+        formula_score = clause_score(triggered)
+        clause_score_result = replace(base_score, score=formula_score, risk_level=level(formula_score))
+        scored.append(clause_score_result)
         results.append(
             {
                 **clause,
@@ -77,11 +88,11 @@ def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
                     "label": category.label,
                     "level": category.level,
                 },
-                "confidence": clause_score.confidence,
-                "risk_score": clause_score.score,
-                "risk_level": clause_score.risk_level,
-                "explanation": clause_score.explanation,
-                "signals": list(clause_score.signals),
+                "confidence": clause_score_result.confidence,
+                "risk_score": clause_score_result.score,
+                "risk_level": clause_score_result.risk_level,
+                "explanation": clause_score_result.explanation,
+                "signals": list(clause_score_result.signals),
                 "alternatives": classification["alternatives"],
                 "risks": risks,
             }

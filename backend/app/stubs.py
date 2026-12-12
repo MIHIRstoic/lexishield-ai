@@ -7,7 +7,7 @@ def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
         "summary": {
             "overall_score": 53.5,
             "risk_level": "high",
-            "tier_counts": {"critical": 0, "high": 2, "medium": 1, "low": 0},
+            "tier_counts": {"high": 2, "medium": 1, "low": 0},
             "top_risks": [],
         },
         "clauses": [
@@ -32,10 +32,10 @@ def run_pipeline(pdf_bytes: bytes, filename: str) -> dict:
                 "heading": "Liability",
                 "text": "Liability is limited to fees paid.",
                 "page_number": 1,
-                "category": {"key": "limitation_of_liability", "label": "Limitation of Liability", "level": "CRITICAL"},
+                "category": {"key": "liability", "label": "Liability", "level": "high"},
                 "confidence": 0.75,
                 "risk_score": 75.0,
-                "risk_level": "critical",
+                "risk_level": "high",
                 "explanation": "Stub clause.",
                 "signals": ["liability"],
                 "alternatives": [],

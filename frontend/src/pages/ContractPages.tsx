@@ -6,7 +6,7 @@ import { getContractReport, getRiskCategories } from '../lib/api'
 import { getTier } from '../lib/tiers'
 import type { Clause, RiskLevel } from '../types/api'
 
-const levels: RiskLevel[] = ['critical', 'high', 'medium', 'low']
+const levels: RiskLevel[] = ['high', 'medium', 'low']
 
 function ContractError({ message }: { message: string }) {
   return (
@@ -58,7 +58,7 @@ export function ContractPage() {
   if (isLoading) return <p className="text-sm text-slate-500">Loading report…</p>
   if (error || !contract) return <ContractError message={error?.message || 'Contract was not found.'} />
 
-  const tierCounts: Record<RiskLevel, number> = { critical: 0, high: 0, medium: 0, low: 0 }
+  const tierCounts: Record<RiskLevel, number> = { high: 0, medium: 0, low: 0 }
   contract.clauses.forEach((clause) => {
     if (clause.risk_level) tierCounts[clause.risk_level] += 1
   })

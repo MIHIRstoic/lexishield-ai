@@ -40,11 +40,27 @@ def _rank_alternatives(text: str, selected: RiskCategory) -> tuple[RiskCategory,
     return tuple(ranked[: min(4, len(ranked))])
 
 
+def clause_score(triggered) -> float:
+    score = 1.0
+    for rule in triggered:
+        weight = rule.weight if hasattr(rule, "weight") else float(rule.get("weight", 0.0))
+        score *= (1.0 - max(0.0, min(1.0, weight)))
+    return round(1.0 - score, 2)
+
+
+def level(score: float) -> str:
+    if score >= 0.60:
+        return "high"
+    if score >= 0.30:
+        return "medium"
+    return "low"
+
+
 def score_clause(text: str, label: str | RiskCategory, confidence: float) -> ClauseScore:
     category = label_to_category(label)
     lowered = text.lower()
     signals = tuple(keyword for keyword in category.keywords if keyword in lowered)
-    score = round(category.weight * confidence * 100, 1)
+    score = round(max(0.0, min(1.0, confidence)) * category.weight, 2)
     explanation = (
         f"{category.explanation} Confidence {confidence:.0%}. Severity {category.level}. "
         + (
@@ -57,7 +73,7 @@ def score_clause(text: str, label: str | RiskCategory, confidence: float) -> Cla
         category=category,
         confidence=min(1.0, max(0.0, confidence)),
         score=score,
-        risk_level=risk_level_for(score),
+        risk_level=level(score),
         explanation=explanation,
         signals=signals,
         alternatives=_rank_alternatives(text, category),
@@ -65,21 +81,20 @@ def score_clause(text: str, label: str | RiskCategory, confidence: float) -> Cla
 
 
 def score_document(clauses: Sequence[ClauseScore]) -> DocumentScore:
-    tier_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    tier_counts = {"low": 0, "medium": 0, "high": 0}
     if not clauses:
         return DocumentScore(overall_score=0.0, risk_level="low", tier_counts=tier_counts)
 
     weighted_total = 0.0
     total_weight = 0.0
-    has_critical = False
+    importance = {"liability": 2.0, "indemnity": 2.0, "termination": 2.0}
     for clause in clauses:
-        weight = clause.category.weight
+        weight = importance.get(clause.category.key, 1.0)
         weighted_total += clause.score * weight
         total_weight += weight
         tier_counts[clause.risk_level] += 1
-        has_critical = has_critical or clause.risk_level == "critical"
 
-    overall_score = round(weighted_total / total_weight + (4.0 if has_critical else 0.0), 1)
+    overall_score = round(weighted_total / total_weight, 2)
     return DocumentScore(
         overall_score=overall_score,
         risk_level=risk_level_for(overall_score),
