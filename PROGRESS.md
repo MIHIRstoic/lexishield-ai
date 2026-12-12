@@ -54,3 +54,16 @@
 - Browser MSA upload submitted to `https://lexishield-api.onrender.com/contracts/upload`, returned HTTP 201, and navigated to `/contracts/6`; the report showed 39.7/100, one high, eight medium, and five low clauses.
 - Screenshots were captured in `/tmp/lexishield-p9/`; no project screenshot artifacts were committed.
 - **P9 passed.** Both production URLs are live and the browser/API closed loop is verified.
+
+## P9 rerun — 2026-12-12
+
+- Live health returned `{"status":"ok","classifier":"keyword"}`.
+- Vercel root and direct routes `/login`, `/dashboard`, `/upload`, `/history`, `/profile`, `/contracts/1`, and `/contracts/1/clauses/1` returned HTTP 200.
+- Live MSA upload returned contract ID `7`, 14 clauses, 8 risks, overall score `39.7`, and `vendor_msa_acme_4.pdf`.
+- Live `/analyze` MSA returned `Accepted`, Service Agreement, 39.7, 14 clauses, tier counts 0/1/8/5, and `keyword-fallback`.
+- Live `/analyze` invoice returned HTTP 200 with `Rejected`, domain confidence `0.125`, and the four-key rejected payload.
+- `GET /contracts/1/report` returned HTTP 200.
+- Render CORS preflight returned HTTP 200 and allowed `https://lexishield-ai.vercel.app` for POST.
+- Chromium loaded the landing and direct clause route without page failures; theme toggle interaction ran, but the rerun upload received HTTP 429.
+- Fresh text/plain `/analyze` rerun received HTTP 429 `Upload rate limit exceeded. Try again later.` instead of the expected HTTP 400.
+- P9 rerun is partially blocked only by the live 10/hour upload rate limiter.
