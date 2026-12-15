@@ -415,7 +415,7 @@ export function ClausePage() {
               {alternatives.map((alternative, index) => (
                 <li key={`${alternative.label}-${index}`} className="flex justify-between gap-3 text-sm">
                   <span>{alternative.label}</span>
-                  <span className="text-slate-500">{(alternative.score * 100).toFixed(0)}%</span>
+                  <span className="text-slate-500">{alternative.score.toFixed(2)}</span>
                 </li>
               ))}
               {!alternatives.length && (

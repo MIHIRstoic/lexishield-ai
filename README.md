@@ -1,4 +1,11 @@
-# LexiShield AI
+# LexiShield AI — AI Contract Risk Analyser
+**Live app:** https://lexishield-ai.vercel.app · **API:** https://lexishield-api.onrender.com/docs
+FastAPI · SQLAlchemy · Alembic · TF-IDF + Logistic Regression · React 19 · PostgreSQL
+B.Tech Project-1, Dept. of IT, SCET (Sarvajanik University), 2026–27
+
+---
+
+LexiShield AI
 
 LexiShield AI analyzes legal PDFs, identifies contract clauses, scores clause-level risks, and saves reports that can be reopened in the web app. It is a final-year project demo, not a substitute for legal advice.
 
@@ -50,6 +57,18 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 SQLite is the default database and is created automatically when the app starts. Set `DATABASE_URL` to a PostgreSQL connection string for a PostgreSQL database. The default classifier is `tfidf-logreg`; other settings include `CLASSIFIER_MODE`, `CONFIDENCE_THRESHOLD`, `DOMAIN_THRESHOLD`, `MAX_UPLOAD_MB`, `MAX_PAGES`, `CORS_ORIGINS`, and optional `DEMO_API_KEY`.
+
+| Environment variable | Default | Purpose |
+|---|---:|---|
+| `DATABASE_URL` | `sqlite:///./lexishield.db` | Database connection |
+| `CLASSIFIER_MODE` | `tfidf-logreg` | Clause classifier |
+| `CONFIDENCE_THRESHOLD` | `0.25` | Minimum classifier confidence |
+| `DOMAIN_THRESHOLD` | `0.35` | Legal-domain screening threshold |
+| `MAX_UPLOAD_MB` | `10` | Maximum upload size |
+| `MAX_PAGES` | `40` | Maximum PDF page count |
+| `CORS_ORIGINS` | `http://localhost:5173` | Allowed frontend origins |
+| `DEMO_API_KEY` | unset | Optional demo API key |
+| `RATE_LIMIT_UPLOADS` | `100` | Uploads allowed per IP per hour |
 
 Useful endpoints:
 

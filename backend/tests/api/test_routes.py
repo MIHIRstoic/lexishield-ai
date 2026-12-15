@@ -315,9 +315,9 @@ def test_reanalyze_replaces_a_saved_contract_report(client):
     assert len(response.json()["clauses"]) == 14
 
 
-def test_upload_rate_limit_allows_ten_requests_then_returns_429(client):
+def test_upload_rate_limit_allows_hundred_requests_then_returns_429(client):
     request_data = {"file": ("invoice.pdf", INVOICE, "application/pdf")}
-    for _ in range(10):
+    for _ in range(100):
         assert client.post("/analyze", files=request_data).status_code == 200
 
     limited = client.post("/analyze", files=request_data)

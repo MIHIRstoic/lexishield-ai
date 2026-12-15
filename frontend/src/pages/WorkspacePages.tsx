@@ -14,7 +14,7 @@ import {
 } from 'react-icons/fi'
 import { Button, Card } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
-import { getContracts, getHealth, uploadContract } from '../lib/api'
+import { ApiError, getContracts, getHealth, uploadContract } from '../lib/api'
 import { getTier } from '../lib/tiers'
 
 function PageTitle({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
@@ -50,8 +50,8 @@ export function DashboardPage() {
     .map((contract) => contract.overall_score)
     .filter((score): score is number => typeof score === 'number')
   const averageScore = scores.length
-    ? (scores.reduce((total, score) => total + score, 0) / scores.length).toFixed(1)
-    : '0.0'
+    ? (scores.reduce((total, score) => total + score, 0) / scores.length).toFixed(2)
+    : '0.00'
   const needsReview = contracts.filter((contract) =>
     contract.clauses?.some((clause) =>
       clause.risk_level === 'high',
@@ -120,7 +120,7 @@ export function DashboardPage() {
                     <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tier.className}`}>
                       {tier.label}
                     </span>
-                    <span className="font-semibold">{contract.overall_score?.toFixed(1) ?? '—'}</span>
+                    <span className="font-semibold">{contract.overall_score?.toFixed(2) ?? '—'}</span>
                   </span>
                 </Link>
               )
@@ -145,11 +145,18 @@ const analysisStages = [
   'Build report',
 ]
 
+function formatFileSize(size: number) {
+  return size < 1024 * 1024
+    ? `${(size / 1024).toFixed(0)} KB`
+    : `${(size / 1024 / 1024).toFixed(2)} MB`
+}
+
 export function UploadPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [rejectionReason, setRejectionReason] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [stage, setStage] = useState(-1)
   const mutation = useMutation({
@@ -158,7 +165,9 @@ export function UploadPage() {
       await queryClient.invalidateQueries({ queryKey: ['contracts'] })
       setStage(analysisStages.length)
       if (contract.status === 'rejected') {
-        toast.error(contract.rejection_reason || 'This document was not accepted as a contract.')
+        const reason = contract.rejection_reason || 'This document was not accepted as a contract.'
+        setRejectionReason(reason)
+        toast.error(reason)
         return
       }
       toast.success('Contract analyzed successfully.')
@@ -166,7 +175,11 @@ export function UploadPage() {
     },
     onError: (error) => {
       setStage(-1)
-      toast.error(error.message)
+      toast.error(
+        error instanceof ApiError && error.status === 429
+          ? 'Upload limit reached — try again in a few minutes.'
+          : error.message,
+      )
     },
   })
   useEffect(() => {
@@ -180,10 +193,17 @@ export function UploadPage() {
 
   const chooseFile = (file?: File) => {
     if (!file) return
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      toast.error('Please select a PDF file.')
+    const name = file.name.toLowerCase()
+    if (
+      file.type !== 'application/pdf'
+      && file.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      && !name.endsWith('.pdf')
+      && !name.endsWith('.docx')
+    ) {
+      toast.error('Please select a PDF or DOCX file.')
       return
     }
+    setRejectionReason(null)
     setSelectedFile(file)
     setStage(-1)
   }
@@ -199,7 +219,7 @@ export function UploadPage() {
       <PageTitle
         eyebrow="Analysis"
         title="Upload a contract"
-        description="Add a PDF to extract clauses, score risks, and create a report."
+        description="Add a PDF or DOCX to extract clauses, score risks, and create a report."
       />
       <Card>
         <div
@@ -222,14 +242,14 @@ export function UploadPage() {
           <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-indigo-100 text-2xl text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
             <FiUploadCloud />
           </span>
-          <h2 className="mt-5 text-lg font-bold">Drop your PDF here</h2>
+          <h2 className="mt-5 text-lg font-bold">Drop your PDF or DOCX here</h2>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            or browse your device · PDF files only
+          or browse your device · PDF or DOCX · max 10 MB
           </p>
           <input
             ref={inputRef}
             type="file"
-            accept="application/pdf,.pdf"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             className="sr-only"
             onChange={(event) => chooseFile(event.target.files?.[0])}
           />
@@ -238,14 +258,31 @@ export function UploadPage() {
             className="mt-5"
             onClick={() => inputRef.current?.click()}
           >
-            Choose PDF
+            Choose PDF or DOCX
           </Button>
           {selectedFile && (
             <p className="mt-4 text-sm font-medium">
-              {selectedFile.name} · {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+              {selectedFile.name} · {formatFileSize(selectedFile.size)}
             </p>
           )}
         </div>
+        {rejectionReason && (
+          <div className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-5 dark:border-rose-900 dark:bg-rose-950/30">
+            <p className="font-semibold text-rose-700 dark:text-rose-300">Document rejected</p>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{rejectionReason}</p>
+            <Button
+              variant="outline"
+              className="mt-4"
+              onClick={() => {
+                setRejectionReason(null)
+                setSelectedFile(null)
+                inputRef.current?.click()
+              }}
+            >
+              Try another document
+            </Button>
+          </div>
+        )}
         {stage >= 0 && (
           <ol className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {analysisStages.map((label, index) => {
@@ -322,7 +359,7 @@ export function HistoryPage() {
                     </Link>
                   </td>
                   <td className="py-4 pr-3">{contract.contract_type || '—'}</td>
-                  <td className="py-4 pr-3">{contract.overall_score?.toFixed(1) ?? '—'}</td>
+                  <td className="py-4 pr-3">{contract.overall_score?.toFixed(2) ?? '—'}</td>
                   <td className="py-4 pr-3">{contract.clauses.length}</td>
                   <td className="py-4 capitalize">{contract.status}</td>
                 </tr>

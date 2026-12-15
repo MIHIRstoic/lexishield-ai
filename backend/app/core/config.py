@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 10
     MAX_PAGES: int = 40
     DEMO_API_KEY: str | None = None
-    RATE_LIMIT_UPLOADS: int = 10
+    RATE_LIMIT_UPLOADS: int = 100
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
