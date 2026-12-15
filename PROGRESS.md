@@ -152,3 +152,56 @@
 - R8 live gate passed: uploaded MSA created contract ID `1`, accepted with overall score `0.11` and 14 clauses.
 - Live `/download/1` returned HTTP 200 `text/html; charset=utf-8` for the uploaded contract.
 - R8 passed; report alignment is complete.
+
+## D2 - Demo verification
+
+### D2.1 - Local pipeline
+
+```text
+../samples/vendor_msa_acme.pdf Accepted 14 {'overall_score': 0.11, 'risk_level': 'low', 'tier_counts': {'low': 12, 'medium': 2, 'high': 0}, 'top_risks': [{'rule_id': 'IND-01', 'risk_type': 'One-sided indemnity', 'risk_level': 'high', 'evidence': 'Vendor will indemnify and defend Customer against third-party claims.', 'reason': 'A broad or one-way indemnity may cover claims beyond your control.', 'recommendation': 'Make the indemnity mutual and limited to third-party claims.'}, {'rule_id': 'LIAB-02', 'risk_type': 'Indirect and consequential losses are included.', 'risk_level': 'high', 'evidence': 'Liability is capped at fees paid, excluding indirect damages.', 'reason': 'Indirect and consequential losses are included.', 'recommendation': 'Exclude indirect and consequential damages.'}, {'rule_id': 'LIAB-03', 'risk_type': 'Low liability cap', 'risk_level': 'high', 'evidence': 'Liability is capped at fees paid, excluding indirect damages.', 'reason': 'A liability cap is present; check that its level is acceptable.', 'recommendation': 'Negotiate a super-cap of at least 3× fees and carve out gross negligence.'}], 'missing_protections': ['termination', 'payment']}
+  clause_001 0.0 low Obligations / Other 0
+  clause_002 0.0 low Obligations / Other 0
+  clause_003 0.0 low Obligations / Other 0
+  clause_004 0.0 low Obligations / Other 0
+  clause_005 0.0 low Obligations / Other 0
+  clause_006 0.0 low Confidentiality 0
+  clause_007 0.0 low Obligations / Other 0
+  clause_008 0.0 low Obligations / Other 0
+  clause_009 0.45 medium Indemnity 1
+  clause_010 0.41 medium Liability 2
+  clause_011 0.0 low Obligations / Other 0
+  clause_012 0.0 low Intellectual property 0
+  clause_013 0.0 low Dispute resolution 0
+  clause_014 0.0 low Obligations / Other 0
+```
+
+The real rerun satisfies the 12–16 clause count, but the current sample output is `0.11` low with zero high clauses and therefore does not meet the requested demo target of at least two high clauses and a score from `0.30` to `0.60`.
+
+### D2.2 - Live API
+
+```text
+GET /health
+{"status":"ok","classifier":"tfidf-logreg"}
+200
+
+POST /contracts/upload (vendor_msa_acme.pdf)
+{"id":11,"filename":"vendor_msa_acme_2.pdf","contract_type":"Service Agreement","domain":"Business and Commercial","domain_confidence":1.0,"page_count":2,"upload_date":"2026-12-15T16:55:26.182470Z","status":"accepted","overall_score":0.11,"classifier_used":"tfidf-logreg","clauses":[... 14 clauses ...]}
+
+GET /download/11
+200 text/html; charset=utf-8
+
+POST /analyze (not_a_contract.pdf)
+{"status":"Rejected","domain":"Business and Commercial","domain_confidence":0.125,"reason":"Document does not belong to a supported legal domain."}
+200
+```
+
+### Human browser checks
+
+1. Upload the contract: report appears with a gauge.
+2. Three pills read **Low / Medium / High** with colour.
+3. Scores read `0.xx`.
+4. Category and severity filters change the table.
+5. A row expands showing rule ids, explanation, and recommendation.
+6. `Download report` saves an HTML file that opens.
+7. Upload the `.docx`: it is accepted.
+8. Upload the non-contract: the reason is visible as a card.
